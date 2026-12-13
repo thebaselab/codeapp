@@ -19,7 +19,8 @@ private let extensionNames = [
     "xlsx": "xls", "cu": "cu", "cuh": "cu", "hu": "cu", "cake": "cake", "ctp": "cake_php", "d": "d",
     "doc": "word", "docx": "word", "ejs": "ejs", "ex": "elixir", "exs": "elixir_script",
     "elm": "elm", "ico": "favicon", "fs": "f-sharp", "fsx": "f-sharp", "gitignore": "git",
-    "gitconfig": "git", "gitkeep": "git", "gitattributes": "git", "gitmodules": "git", "go": "go2",
+    "gitconfig": "git", "gitkeep": "git", "gitattributes": "git", "gitmodules": "git",
+    "dockerignore": "docker", "go": "go2",
     "slide": "go", "article": "go", "gradle": "gradle", "groovy": "grails", "gsp": "grails",
     "gql": "graphql", "graphql": "graphql", "graphqls": "graphql", "haml": "haml",
     "handlebars": "mustache", "hbs": "mustache", "hjs": "mustache", "hs": "haskell",
@@ -82,7 +83,7 @@ private let level2ExtensionNames = [
 private let fileNames = [
     "license": "license", "licence": "license", "license.txt": "license", "licence.txt": "license",
     "license.md": "license", "licence.md": "license", "readme.txt": "info", "readme.md": "info",
-    "readme": "info",
+    "readme": "info", "dockerfile": "docker",
 ]
 
 struct FileIcon: View {
