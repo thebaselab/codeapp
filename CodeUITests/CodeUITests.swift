@@ -126,6 +126,150 @@ final class CodeUITests: XCTestCase {
     }
 }
 
+final class EditorOptionsTests: XCTestCase {
+
+    func testRulerColumns() throws {
+        var options = EditorOptions()
+        XCTAssertEqual(options.rulerColumns, [])
+
+        options.rulers = "80, 120"
+        XCTAssertEqual(options.rulerColumns, [80, 120])
+
+        options.rulers = "0,abc,,100]}); 99999999999999999999"
+        XCTAssertEqual(options.rulerColumns, [100])
+    }
+
+    func testDecodesOptionsSavedByOlderVersions() throws {
+        let saved = try JSONEncoder().encode(EditorOptions())
+        var dictionary = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: saved) as? [String: Any])
+        dictionary["indentation"] = nil
+        dictionary["acceptSuggestionOnEnter"] = nil
+        dictionary["rulers"] = nil
+
+        let options = try JSONDecoder().decode(
+            EditorOptions.self, from: JSONSerialization.data(withJSONObject: dictionary))
+
+        XCTAssertNil(options.indentation)
+        XCTAssertEqual(options.fontSize, EditorOptions().fontSize)
+    }
+}
+
+final class NewFileTemplateTests: XCTestCase {
+
+    func testTemplateFileName() throws {
+        XCTAssertEqual(
+            NewFileView.templateFileName(typedName: "", defaultName: "default.py"), "default.py")
+        XCTAssertEqual(
+            NewFileView.templateFileName(typedName: "server", defaultName: "default.py"),
+            "server.py")
+        XCTAssertEqual(
+            NewFileView.templateFileName(typedName: "server.pyw", defaultName: "default.py"),
+            "server.pyw")
+    }
+}
+
+final class RemoteHostTests: XCTestCase {
+
+    func testAccountsOnTheSameServerAreDifferentHosts() throws {
+        let url = "ftp://192.168.1.2:21"
+        let first = RemoteHost(url: url, useKeyAuth: false, username: "first")
+        let second = RemoteHost(url: url, useKeyAuth: false, username: "second")
+
+        XCTAssertNotEqual(first.id, second.id)
+        XCTAssertEqual(first.rowDisplayName, "first@192.168.1.2")
+    }
+
+    func testHostSavedByOlderVersionsKeepsItsIdentity() throws {
+        // Credentials in the keychain are looked up with the id
+        let host = RemoteHost(url: "sftp://example.com:22", useKeyAuth: false)
+
+        XCTAssertEqual(host.id, host.url)
+        XCTAssertEqual(host.rowDisplayName, "example.com")
+    }
+}
+
+final class ThemeImportTests: XCTestCase {
+
+    func testNormalizesThemeWithCommentsAndMissingFields() throws {
+        let json = """
+            {
+                // A comment
+                "colors": {
+                    "editor.background": "#000000",
+                    "sideBar.background": "#111111",
+                    "focusBorder": null,
+                },
+                "tokenColors": [{"scope": "comment", "settings": {"foreground": "#888888"}},],
+            }
+            """
+        let theme = try ThemeManager.normalizedTheme(
+            from: Data(json.utf8), fallbackName: "Pitch Black")
+        let colors = try XCTUnwrap(theme["colors"] as? [String: String])
+
+        XCTAssertEqual(theme["name"] as? String, "Pitch Black")
+        XCTAssertEqual(theme["type"] as? String, "dark")
+        XCTAssertEqual(colors["sideBar.background"], "#111111")
+        XCTAssertEqual(colors["statusBar.background"], "#000000")
+        XCTAssertNil(colors["focusBorder"])
+    }
+
+    func testDetectsLightTheme() throws {
+        let json = ##"{"colors": {"editor.background": "#FAFAFA"}, "tokenColors": []}"##
+        let theme = try ThemeManager.normalizedTheme(from: Data(json.utf8), fallbackName: "Paper")
+
+        XCTAssertEqual(theme["type"] as? String, "light")
+    }
+
+    func testRejectsOtherFiles() throws {
+        for json in ["", "[]", #"{"name": "package"}"#, #"{"colors": {}, "tokenColors": []}"#] {
+            XCTAssertThrowsError(
+                try ThemeManager.normalizedTheme(from: Data(json.utf8), fallbackName: ""))
+        }
+    }
+}
+
+final class MarkdownLocalImagesTests: XCTestCase {
+
+    private var directory: URL!
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(
+            at: directory.appendingPathComponent("my images"), withIntermediateDirectories: true)
+        try Data("image".utf8).write(to: directory.appendingPathComponent("my images/a.png"))
+    }
+
+    override func tearDownWithError() throws {
+        try FileManager.default.removeItem(at: directory)
+    }
+
+    private func embed(_ markdown: String) -> String {
+        MarkdownLocalImages.embed(
+            in: markdown, relativeTo: directory.appendingPathComponent("README.md"))
+    }
+
+    func testEmbedsLocalImages() throws {
+        let dataURL = "data:image/png;base64,\(Data("image".utf8).base64EncodedString())"
+
+        XCTAssertEqual(embed("![a](my%20images/a.png)"), "![a](\(dataURL))")
+        XCTAssertEqual(
+            embed("x ![a](<my images/a.png> \"title\") ![b](./my%20images/a.png) y"),
+            "x ![a](\(dataURL) \"title\") ![b](\(dataURL)) y")
+    }
+
+    func testLeavesEverythingElseAlone() throws {
+        for markdown in [
+            "![a](https://example.com/a.png)", "![a](missing.png)", "[a](my%20images/a.png)",
+            "![a](README.md)", "no images", "`![a](my%20images/a.png)`",
+            "```\n![a](my%20images/a.png)\n```",
+        ] {
+            XCTAssertEqual(embed(markdown), markdown)
+        }
+    }
+}
+
 final class NpmScriptParsingTests: XCTestCase {
 
     func testSplitScriptLineKeepsOperatorsAndQuotedText() {

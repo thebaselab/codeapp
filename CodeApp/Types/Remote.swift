@@ -20,10 +20,23 @@ struct RemoteHost: Codable {
     var displayName: String?
     var privateKeyContentKeychainID: String?
     var privateKeyPath: String?
+    /// `id` of the jump host
     var jumpServerUrl: String?
+    /// Not set for hosts saved before 1.12.5
+    var username: String?
+    var lastWorkspacePath: String?
+
+    /// Several accounts on the same server are separate hosts
+    var id: String {
+        username.map { "\($0)@\(url)" } ?? url
+    }
 
     var rowDisplayName: String {
-        displayName ?? URL(string: self.url)?.host ?? ""
+        if let displayName {
+            return displayName
+        }
+        let host = URL(string: self.url)?.host ?? ""
+        return username.map { "\($0)@\(host)" } ?? host
     }
 }
 

@@ -60,7 +60,7 @@ struct EditorKeyboardToolBar: View {
                 Button(
                     action: {
                         Task {
-                            await editorImplementation.pasteText(text: "\t")
+                            await editorImplementation.insertTab()
                         }
                     },
                     label: {

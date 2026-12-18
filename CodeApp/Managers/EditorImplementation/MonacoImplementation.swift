@@ -137,6 +137,13 @@ class MonacoImplementation: NSObject {
         await applyOptions(
             options: "readOnly: \(options.readOnly), domReadOnly: \(options.readOnly)")
         await applyOptions(options: "tabSize: \(String(options.tabRenderSize))")
+        await applyIndentation(
+            mode: options.indentation ?? .automatic, tabSize: options.tabRenderSize)
+        await applyOptions(
+            options:
+                "acceptSuggestionOnEnter: '\((options.acceptSuggestionOnEnter ?? true) ? "on" : "off")'"
+        )
+        await applyOptions(options: "rulers: \(options.rulerColumns)")
         await applyOptions(options: "renderWhitespace: '\(options.renderWhiteSpaces)'")
         await applyOptions(options: "wordWrap: '\(options.wordWrap)'")
         _ = try? await monacoWebView.evaluateJavaScriptAsync("toggleVimMode(\(options.vimEnabled))")
@@ -155,6 +162,29 @@ class MonacoImplementation: NSObject {
 
     private func applyOptions(options: String) async {
         _ = try? await monacoWebView.evaluateJavaScriptAsync("editor.updateOptions({\(options)})")
+    }
+
+    /// Tabs or spaces is a property of the model in Monaco, so it has to be set on models opened later too.
+    private func applyIndentation(mode: IndentationMode, tabSize: Int) async {
+        let script = """
+            (() => {
+                window.codeAppIndentation = { mode: "\(mode.rawValue)", tabSize: \(tabSize) };
+                const apply = (model) => {
+                    const { mode, tabSize } = window.codeAppIndentation;
+                    if (mode === "automatic") {
+                        model.detectIndentation(true, tabSize);
+                    } else {
+                        model.updateOptions({ insertSpaces: mode === "spaces", tabSize });
+                    }
+                };
+                monaco.editor.getModels().forEach(apply);
+                if (!window.codeAppIndentationListener) {
+                    window.codeAppIndentationListener = monaco.editor.onDidCreateModel(apply);
+                }
+                return true;
+            })();
+            """
+        _ = try? await monacoWebView.evaluateJavaScriptAsync(script)
     }
 
     private func provideOriginalTextForUri(uri: String, value: String) async {
@@ -406,9 +436,27 @@ extension MonacoImplementation: EditorImplementation {
 
     func pasteText(text: String) async {
         guard let encoded = text.base64Encoded() else { return }
-        _ = try? await monacoWebView.evaluateJavaScriptAsync(
-            "editor.executeEdits('source',[{identifier: {major: 1, minor: 1}, range: editor.getSelection(), text: decodeURIComponent(escape(window.atob('\(encoded)'))), forceMoveMarkers: true}])"
-        )
+        // The find widget has its own text fields, the text belongs there when one of them is focused
+        let script = """
+            (() => {
+                const text = decodeURIComponent(escape(window.atob('\(encoded)')));
+                const focused = document.activeElement;
+                if (focused && focused.closest('.find-widget')) {
+                    document.execCommand('insertText', false, text);
+                } else {
+                    editor.executeEdits('source', [{
+                        identifier: {major: 1, minor: 1}, range: editor.getSelection(),
+                        text, forceMoveMarkers: true
+                    }]);
+                }
+                return true;
+            })();
+            """
+        _ = try? await monacoWebView.evaluateJavaScriptAsync(script)
+    }
+
+    func insertTab() async {
+        _ = try? await monacoWebView.evaluateJavaScriptAsync("editor.trigger('keyboard', 'tab')")
     }
 
     func insertTextAtCurrentCursor(text: String) async {

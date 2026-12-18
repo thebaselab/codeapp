@@ -16,11 +16,29 @@ struct MenuButtonView<S>: UIViewRepresentable {
         let iconSystemName: String?
     }
 
+    struct Submenu {
+        let title: String
+        let options: [Option]
+        let onSelect: (S) -> Void
+    }
+
     let options: [Option]
     let onSelect: (S) -> (Void)
     let title: String
     let iconName: String?
     let menuTitle: String?
+    var submenus: [Submenu] = []
+
+    private func actions(for options: [Option], onSelect: @escaping (S) -> Void) -> [UIMenuElement]
+    {
+        options.map { option in
+            UIAction(
+                title: option.title,
+                image: option.iconSystemName.flatMap { UIImage(systemName: $0) },
+                state: .off,
+                handler: { _ in onSelect(option.value) })
+        }
+    }
 
     private func updateButton(_ button: UIButton) {
         button.configuration?.title = title
@@ -34,17 +52,13 @@ struct MenuButtonView<S>: UIViewRepresentable {
                     withConfiguration: UIImage.SymbolConfiguration(
                         pointSize: 12, weight: .regular, scale: .default)), for: .normal)
         }
-        let children = options.map { option in
-            UIAction(
-                title: option.title,
-                image: option.iconSystemName == nil
-                    ? nil : UIImage(systemName: option.iconSystemName!),
-                state: .off,
-                handler: {
-                    _action in
-                    onSelect(option.value)
-                })
-        }
+        let children =
+            actions(for: options, onSelect: onSelect)
+            + submenus.map {
+                UIMenu(
+                    title: NSLocalizedString($0.title, comment: ""),
+                    children: actions(for: $0.options, onSelect: $0.onSelect))
+            }
         if let menuTitle {
             button.menu = UIMenu(
                 title: NSLocalizedString(menuTitle, comment: ""), children: children)

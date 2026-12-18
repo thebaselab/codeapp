@@ -24,6 +24,16 @@ extension UserDefaults {
             }
         }
     }
+
+    func setLastWorkspacePath(_ path: String?, forHost id: String) {
+        remoteHosts = remoteHosts.map {
+            guard $0.id == id else { return $0 }
+            var host = $0
+            host.lastWorkspacePath = path
+            return host
+        }
+    }
+
     var gitCredentialsLookupEntries: [GitCredentials] {
         get {
             if let data = self.data(forKey: "git.credentials.entries"),
