@@ -12,7 +12,7 @@ jobs:
   Linting:
     runs-on: macOS-26
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v3.7.0
         with:
           persist-credentials: false
       - name: Install swift-format
