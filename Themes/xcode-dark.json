@@ -169,6 +169,7 @@
             "keyword.control",
             "keyword.declaration",
             "keyword.expressions-and-types",
+            "keyword.other.special-method",
             "keyword.operator.new",
             "keyword.reserved",
             "keyword.statement",
