@@ -99,6 +99,7 @@ class WorkSpaceStorage: ObservableObject {
     func connectToServer(
         host: URL, authenticationModeForHost: RemoteAuthenticationMode,
         jumpServer: URL, authenticationModeForJumpServer: RemoteAuthenticationMode,
+        workspacePath: String?,
         onRequestInteractiveKeyboard: @escaping ((String) async -> String),
         completionHandler: @escaping (Error?) -> Void
     ) {
@@ -114,6 +115,7 @@ class WorkSpaceStorage: ObservableObject {
         _connectToServer(
             host: host,
             authenticationMode: authenticationModeForHost,
+            workspacePath: workspacePath,
             onRequestInteractiveKeyboard: onRequestInteractiveKeyboard,
             sftpJumpHost: SFTPJumpHost(
                 url: jumpServer, username: authenticationModeForJumpServer.credentials.user!,
@@ -126,6 +128,7 @@ class WorkSpaceStorage: ObservableObject {
 
     func connectToServer(
         host: URL, authenticationMode: RemoteAuthenticationMode,
+        workspacePath: String?,
         onRequestInteractiveKeyboard: @escaping ((String) async -> String),
         completionHandler: @escaping (Error?) -> Void
     ) {
@@ -135,7 +138,7 @@ class WorkSpaceStorage: ObservableObject {
         }
         isConnecting = true
         _connectToServer(
-            host: host, authenticationMode: authenticationMode,
+            host: host, authenticationMode: authenticationMode, workspacePath: workspacePath,
             onRequestInteractiveKeyboard: onRequestInteractiveKeyboard, sftpJumpHost: nil,
             completionHandler: { error in
                 completionHandler(error)
@@ -144,7 +147,7 @@ class WorkSpaceStorage: ObservableObject {
     }
 
     private func _connectToServer(
-        host: URL, authenticationMode: RemoteAuthenticationMode,
+        host: URL, authenticationMode: RemoteAuthenticationMode, workspacePath: String?,
         onRequestInteractiveKeyboard: @escaping ((String) async -> String),
         sftpJumpHost: SFTPJumpHost?,
         completionHandler: @escaping (Error?) -> Void
@@ -205,6 +208,15 @@ class WorkSpaceStorage: ObservableObject {
 
                 completionHandler(nil)
 
+                if let workspacePath, await fs.directoryExists(atPath: workspacePath),
+                    let hostName = host.host,
+                    let baseURL = URL(string: "sftp://\(hostName)")
+                {
+                    let url = baseURL.appendingPathComponent(workspacePath, isDirectory: true)
+                    self.updateDirectory(name: "SFTP", url: url.absoluteString)
+                    return
+                }
+
                 var homePath: String? = ""
                 if remoteShouldResolveHomePath {
                     homePath = await fs.resolveSymbolicLink(atPath: ".")
@@ -225,6 +237,10 @@ class WorkSpaceStorage: ObservableObject {
     }
 
     func disconnect() {
+        // A connection can also drop before the workspace moved to the server.
+        // The local file system has to stay in place then.
+        guard remoteConnected else { return }
+
         expandedCells.removeAll()
         directoryStorage.removeAll()
 
@@ -264,13 +280,10 @@ class WorkSpaceStorage: ObservableObject {
                     url: key,
                     completionHandler: { items, error in
                         self.directoryStorage[key] = items
+                        withAnimation(.easeInOut) {
+                            self.currentDirectory = self.buildTree(at: self.currentDirectory.url)
+                        }
                     })
-            }
-
-            DispatchQueue.main.async {
-                withAnimation(.easeInOut) {
-                    self.currentDirectory = self.buildTree(at: url)
-                }
             }
         }
     }

@@ -700,3 +700,21 @@
 "terminal.tab.kill_confirmation.cancel" = "Abbrechen";
 "terminal.tab.kill_confirmation.kill" = "Beenden";
 "terminal.tab.kill_confirmation.message" = "Dieses Terminal hat einen laufenden Prozess. Möchten Sie ihn wirklich beenden?";
+
+"panel.maximize" = "Panel maximieren";
+"panel.restore" = "Panel verkleinern";
+"file.save_with_encoding" = "Mit Zeichenkodierung speichern";
+"settings.editor.indentation" = "Einrückung";
+"settings.editor.indentation.automatic" = "Automatisch erkennen";
+"settings.editor.indentation.spaces" = "Leerzeichen";
+"settings.editor.indentation.tabs" = "Tabs";
+"settings.editor.rulers" = "Hilfslinien";
+"settings.editor.auto_save" = "Automatisch speichern";
+"settings.editor.accept_suggestion_on_enter" = "Vorschlag mit Enter übernehmen";
+"settings.themes.import" = "Theme importieren";
+"settings.themes.import.notes" = "Wähle die JSON-Datei eines VS Code Themes. Halte ein importiertes Theme gedrückt, um es zu löschen.";
+"errors.theme.invalid" = "Diese Datei ist kein VS Code Theme.";
+"errors.theme.name_taken" = "Es gibt bereits ein mitgeliefertes Theme mit diesem Namen.";
+"explorer.open_parent_folder" = "Übergeordneten Ordner öffnen";
+"explorer.refresh_folder" = "Aktualisieren";
+"remote.forget_workspace" = "Letzten Ordner vergessen";

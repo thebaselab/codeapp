@@ -735,3 +735,21 @@ sont sous licence [BSD-3-Clause License](https://en.wikipedia.org/wiki/BSD_licen
 "terminal.tab.kill_confirmation.cancel" = "Annuler";
 "terminal.tab.kill_confirmation.kill" = "Terminer";
 "terminal.tab.kill_confirmation.message" = "Ce terminal exécute actuellement un processus. Êtes-vous sûr de vouloir le terminer ?";
+
+"panel.maximize" = "Maximize Panel";
+"panel.restore" = "Restore Panel";
+"file.save_with_encoding" = "Save with Encoding";
+"settings.editor.indentation" = "Indentation";
+"settings.editor.indentation.automatic" = "Detect Automatically";
+"settings.editor.indentation.spaces" = "Spaces";
+"settings.editor.indentation.tabs" = "Tabs";
+"settings.editor.rulers" = "Rulers";
+"settings.editor.auto_save" = "Auto Save";
+"settings.editor.accept_suggestion_on_enter" = "Accept Suggestion on Enter";
+"settings.themes.import" = "Import Theme";
+"settings.themes.import.notes" = "Choose the JSON file of a VS Code theme. Touch and hold an imported theme to delete it.";
+"errors.theme.invalid" = "This file is not a VS Code color theme.";
+"errors.theme.name_taken" = "There is already a built-in theme with this name.";
+"explorer.open_parent_folder" = "Open Parent Folder";
+"explorer.refresh_folder" = "Refresh";
+"remote.forget_workspace" = "Forget Last Folder";

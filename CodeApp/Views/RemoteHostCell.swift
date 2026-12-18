@@ -23,6 +23,7 @@ struct RemoteHostCell: View {
     let onRemove: () -> Void
     let onConnect: () async throws -> Void
     let onRenameHost: (String) -> Void
+    let onForgetWorkspace: () -> Void
 
     var body: some View {
         HStack {
@@ -67,6 +68,14 @@ struct RemoteHostCell: View {
 
             } label: {
                 Label("Rename", systemImage: "pencil")
+            }
+
+            if host.lastWorkspacePath != nil {
+                Button {
+                    onForgetWorkspace()
+                } label: {
+                    Label("remote.forget_workspace", systemImage: "folder.badge.minus")
+                }
             }
 
             Button(role: .destructive) {

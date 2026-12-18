@@ -58,6 +58,13 @@ struct EditorView: View {
                             ChangeLogView()
                         })
 
+                    Button("Toggle Sidebar") {
+                        withAnimation(.easeIn(duration: 0.2)) {
+                            isSideBarVisible.toggle()
+                        }
+                    }
+                    .keyboardShortcut("b", modifiers: [.command])
+
                     Button("Close Editor") {
                         if let activeEditor = App.activeEditor {
                             App.closeEditor(editor: activeEditor)

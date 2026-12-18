@@ -90,6 +90,8 @@ class TextEditorInstance: EditorInstanceWithURL {
         lastSavedVersionId == currentVersionId
     }
     var isSaving: Bool = false
+    /// The file changed on disk since it was opened. Auto save pauses until the user resolves it.
+    var hasSaveConflict = false
 
     init(
         editor: EditorImplementation,
