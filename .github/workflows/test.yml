@@ -5,11 +5,16 @@ on:
       - "*"
       - "!gitbook"
 
+permissions:
+  contents: read
+
 jobs:
   Linting:
     runs-on: macOS-26
     steps:
       - uses: actions/checkout@v3
+        with:
+          persist-credentials: false
       - name: Install swift-format
         run: brew install swift-format
       - name: Linting
