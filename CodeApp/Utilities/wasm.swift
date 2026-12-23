@@ -539,6 +539,12 @@ class WasmWebView: WKWebView {
 var wasmWebView = WasmWebView()
 
 var javascriptRunning = false  // We can't execute JS while we are already executing JS.
+private var wasmExecutionCompletion: DispatchSemaphore?
+
+func cancelWasmExecution() {
+    javascriptRunning = false
+    wasmExecutionCompletion?.signal()
+}
 
 // copies of thread_std*, used when inside a sub-thread, for example executing webAssembly
 private var thread_stdin_copy: UnsafeMutablePointer<FILE>? = nil
@@ -603,6 +609,8 @@ private func executeWebAssembly(arguments: [String]?) -> Int32 {
         return -1
     }
     stdinString = ""
+    let executionCompleted = DispatchSemaphore(value: 0)
+    wasmExecutionCompletion = executionCompleted
     javascriptRunning = true
     var errorCode: Int32 = 0
     thread_stdin_copy = thread_stdin
@@ -629,15 +637,15 @@ private func executeWebAssembly(arguments: [String]?) -> Int32 {
                 }
             }
             javascriptRunning = false
+            executionCompleted.signal()
         }
     }
-    // force synchronization:
-    while javascriptRunning {
-        if thread_stdout != nil { fflush(thread_stdout) }
-        if thread_stderr != nil { fflush(thread_stderr) }
-        //        usleep(300000)
+    executionCompleted.wait()
+    if wasmExecutionCompletion === executionCompleted {
+        wasmExecutionCompletion = nil
     }
+    if thread_stdout != nil { fflush(thread_stdout) }
+    if thread_stderr != nil { fflush(thread_stderr) }
     fputs("\n", thread_stdout_copy)
-    //    usleep(300000) // 0.3 second
     return errorCode
 }

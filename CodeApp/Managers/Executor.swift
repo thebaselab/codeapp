@@ -90,7 +90,7 @@ class Executor {
 
     func kill() {
         if javascriptRunning {
-            javascriptRunning = false
+            cancelWasmExecution()
             return
         }
         ios_switchSession(persistentIdentifier.toCString())
