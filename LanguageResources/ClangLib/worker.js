@@ -119,8 +119,9 @@ print_error = (m) => {
 prompt = (p) => {
     const sab = new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT * 8192);
     const int32 = new Int32Array(sab);
+    const readyIndex = int32.length - 1;
     postMessage(["prompt", p, sab]);
-    Atomics.wait(int32, 0, 0);
+    Atomics.wait(int32, readyIndex, 0);
     const firstZeroIndex = int32.indexOf(0);
     return String.fromCharCode.apply(null, int32.subarray(0, firstZeroIndex));
 }
