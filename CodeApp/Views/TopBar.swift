@@ -44,20 +44,13 @@ struct TopBar: View {
                 CompactEditorTabs()
                     .frame(maxWidth: .infinity)
             } else {
-                if #available(iOS 16.0, *) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack {
-                            EditorTabs()
-                            Spacer()
-                        }
-                        CompactEditorTabs()
-                            .frame(maxWidth: .infinity)
-                    }
-                } else {
-                    ScrollView(.horizontal, showsIndicators: false) {
+                ViewThatFits(in: .horizontal) {
+                    HStack {
                         EditorTabs()
+                        Spacer()
                     }
-                    Spacer()
+                    CompactEditorTabs()
+                        .frame(maxWidth: .infinity)
                 }
             }
 
