@@ -122,6 +122,8 @@ class AppExtensionService: NSObject {
         let task = try await connect(sending: frame.stringRepresentation)
 
         let handle = FileHandle(fileDescriptor: fileno(t_stdin), closeOnDealloc: false)
+        // The stdin pipe is shared by the session; don't keep consuming it after this command ends.
+        defer { handle.readabilityHandler = nil }
         handle.readabilityHandler = { fileHandle in
             if let str = String(data: fileHandle.availableData, encoding: .utf8) {
                 Task {
