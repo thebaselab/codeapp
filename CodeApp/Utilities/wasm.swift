@@ -602,6 +602,7 @@ private func executeWebAssembly(arguments: [String]?) -> Int32 {
             thread_stderr)
         return -1
     }
+    stdinString = ""
     javascriptRunning = true
     var errorCode: Int32 = 0
     thread_stdin_copy = thread_stdin
