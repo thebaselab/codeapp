@@ -826,11 +826,13 @@ class MainApp: ObservableObject {
 
     private func scheduleAutoSave(editor: TextEditorInstance) {
         autoSaveTask?.cancel()
-        guard autoSaveEnabled, !editor.hasSaveConflict else { return }
+        guard autoSaveEnabled, !editor.hasSaveConflict, !workSpaceStorage.remoteConnected else {
+            return
+        }
         autoSaveTask = Task { @MainActor [weak self, weak editor] in
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled, let self, let editor,
-                !editor.isSaved, !editor.isDeleted
+                !editor.isSaved, !editor.isDeleted, !self.workSpaceStorage.remoteConnected
             else { return }
             // Not a child of this task, typing must not cancel a write in progress
             Task { await self.saveAndReportErrors(editor: editor) }

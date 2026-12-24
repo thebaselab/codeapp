@@ -708,7 +708,7 @@
 "settings.editor.indentation.spaces" = "Spaces";
 "settings.editor.indentation.tabs" = "Tabs";
 "settings.editor.rulers" = "Rulers";
-"settings.editor.auto_save" = "Auto Save";
+"settings.editor.auto_save" = "Auto Save (local)";
 "settings.editor.accept_suggestion_on_enter" = "Accept Suggestion on Enter";
 "settings.themes.import" = "Import Theme";
 "settings.themes.import.notes" = "Choose the JSON file of a VS Code theme. Touch and hold an imported theme to delete it.";

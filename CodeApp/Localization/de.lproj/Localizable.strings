@@ -709,7 +709,7 @@
 "settings.editor.indentation.spaces" = "Leerzeichen";
 "settings.editor.indentation.tabs" = "Tabs";
 "settings.editor.rulers" = "Hilfslinien";
-"settings.editor.auto_save" = "Automatisch speichern";
+"settings.editor.auto_save" = "Automatisch speichern (lokal)";
 "settings.editor.accept_suggestion_on_enter" = "Vorschlag mit Enter übernehmen";
 "settings.themes.import" = "Theme importieren";
 "settings.themes.import.notes" = "Wähle die JSON-Datei eines VS Code Themes. Halte ein importiertes Theme gedrückt, um es zu löschen.";
