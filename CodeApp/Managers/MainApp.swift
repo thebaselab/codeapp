@@ -738,6 +738,7 @@ class MainApp: ObservableObject {
                     Task {
                         await self.monacoInstance.setValueForModel(
                             url: activeTextEditor.url.absoluteString, value: string)
+                        activeTextEditor.lastSavedVersionId = activeTextEditor.currentVersionId
                     }
                 } else {
                     self.notificationManager.showErrorMessage(
