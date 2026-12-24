@@ -92,10 +92,12 @@ class AuthenticationRequestManager: ObservableObject {
     @MainActor
     func requestPasswordAuthentication(
         title: LocalizedStringKey,
+        username: String? = nil,
         usernameTitleKey: LocalizedStringKey? = nil,
         passwordTitleKey: LocalizedStringKey? = nil
     ) async throws -> (String, String) {
         self.title = title
+        self.username = username ?? ""
         self.usernameTitleKey = usernameTitleKey
         self.passwordTitleKey = passwordTitleKey
         self.isShowingAlert = true
@@ -190,6 +192,11 @@ class MainApp: ObservableObject {
     @Published var isSyncing: Bool = false
     @Published var aheadBehind: (Int, Int)? = nil
 
+    /// `RemoteHost.id` of the server the workspace is on
+    var connectedRemoteHostId: String? = nil
+    /// A folder that was just created, its cell starts renaming once it shows up in the explorer
+    var newFolderToRename: URL? = nil
+
     var urlQueue: [URL] = []
     var editorShortcuts: [MonacoEditorAction] = []
     var monacoStateToRestore: String? = nil
@@ -208,6 +215,7 @@ class MainApp: ObservableObject {
     private var workSpaceCancellable: AnyCancellable? = nil
     private var cancellables = Set<AnyCancellable>()
     private var isConfiguringOpenEditors = false
+    private var autoSaveTask: Task<Void, Never>? = nil
 
     @AppStorage("alwaysOpenInNewTab") var alwaysOpenInNewTab: Bool = false
     @AppStorage("explorer.confirmBeforeDelete") var confirmBeforeDelete = false
@@ -220,6 +228,7 @@ class MainApp: ObservableObject {
     @AppStorage("stateRestorationEnabled") var stateRestorationEnabled = true
     @AppStorage("runeStoneEditorEnabled") var runeStoneEditorEnabled: Bool = false
     @AppStorage("languageServiceEnabled") var languageServiceEnabled: Bool = true
+    @AppStorage("autoSaveEnabled") var autoSaveEnabled: Bool = false
 
     init() {
 
@@ -372,7 +381,13 @@ class MainApp: ObservableObject {
             }
         }
 
-        guard let currentDirectoryURL = workSpaceStorage.currentDirectory._url else {
+        connectLanguageServiceIfNeeded()
+    }
+
+    private func connectLanguageServiceIfNeeded() {
+        guard let activeTextEditor,
+            let currentDirectoryURL = workSpaceStorage.currentDirectory._url
+        else {
             return
         }
         guard !runeStoneEditorEnabled && currentDirectoryURL.isFileURL && languageServiceEnabled
@@ -529,12 +544,23 @@ class MainApp: ObservableObject {
         self.objectWillChange.send()
     }
 
+    /// Create a folder and let the user name it in the explorer
+    @MainActor
     func createFolder(at: URL, named: String = "New Folder") async throws {
         let folderURL = at.appendingPathComponent(named)
         let url = try await workSpaceStorage.urlWithSuffixIfExistingFileExist(url: folderURL)
+        newFolderToRename = url
+        // Don't surprise the user with a text field if the folder only becomes visible much later
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            if self?.newFolderToRename == url {
+                self?.newFolderToRename = nil
+            }
+        }
         do {
             try await workSpaceStorage.createDirectory(at: url, withIntermediateDirectories: true)
+            workSpaceStorage.expandedCells.insert(at.absoluteString)
         } catch {
+            newFolderToRename = nil
             self.notificationManager.showErrorMessage(error.localizedDescription)
             throw error
         }
@@ -708,6 +734,7 @@ class MainApp: ObservableObject {
                 if let string = String(data: data, encoding: encoding) {
                     activeTextEditor.encoding = encoding
                     activeTextEditor.content = string
+                    activeTextEditor.hasSaveConflict = false
                     Task {
                         await self.monacoInstance.setValueForModel(
                             url: activeTextEditor.url.absoluteString, value: string)
@@ -726,11 +753,14 @@ class MainApp: ObservableObject {
             let modificationDate = attributes?[.modificationDate] as? Date
             if let modificationDate = modificationDate {
                 if modificationDate > editor.lastSavedDate ?? Date.distantFuture {
+                    editor.hasSaveConflict = true
                     throw AppError.fileModifiedByAnotherProcess
                 }
             }
         }
 
+        // The user may keep typing while the file is being written
+        let versionId = editor.currentVersionId
         guard let data = editor.content.data(using: editor.encoding)
         else {
             throw AppError.encodingFailed
@@ -748,7 +778,8 @@ class MainApp: ObservableObject {
             let updatedModificationDate = updatedAttributes?[.modificationDate] as? Date
             await MainActor.run {
                 editor.lastSavedDate = updatedModificationDate
-                editor.lastSavedVersionId = editor.currentVersionId
+                editor.lastSavedVersionId = versionId
+                editor.hasSaveConflict = false
                 editor.isDeleted = false
                 editor.isSaving = false
             }
@@ -776,6 +807,36 @@ class MainApp: ObservableObject {
         if activeTextEditor.isSaved {
             return
         }
+        await saveAndReportErrors(editor: activeTextEditor)
+    }
+
+    /// Write the current file with another encoding and keep using it for subsequent saves.
+    func saveCurrentFileWithEncoding(encoding: String.Encoding) {
+        guard let activeTextEditor else { return }
+        guard activeTextEditor.content.canBeConverted(to: encoding) else {
+            notificationManager.showErrorMessage(AppError.encodingFailed.localizedDescription)
+            return
+        }
+        activeTextEditor.encoding = encoding
+        Task {
+            await saveAndReportErrors(editor: activeTextEditor)
+        }
+    }
+
+    private func scheduleAutoSave(editor: TextEditorInstance) {
+        autoSaveTask?.cancel()
+        guard autoSaveEnabled, !editor.hasSaveConflict else { return }
+        autoSaveTask = Task { @MainActor [weak self, weak editor] in
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled, let self, let editor,
+                !editor.isSaved, !editor.isDeleted
+            else { return }
+            // Not a child of this task, typing must not cancel a write in progress
+            Task { await self.saveAndReportErrors(editor: editor) }
+        }
+    }
+
+    private func saveAndReportErrors(editor activeTextEditor: TextEditorInstance) async {
         do {
             try await saveTextEditor(editor: activeTextEditor)
         } catch AppError.fileModifiedByAnotherProcess {
@@ -973,6 +1034,15 @@ class MainApp: ObservableObject {
         } else {
             UserDefaults.standard.setValue([newBookmark], forKey: "recentFolder")
         }
+    }
+
+    /// Load a folder the user picked as workspace. For remote servers, it is opened again on the next connection.
+    @MainActor
+    func assignWorkspaceFolder(url: URL) {
+        if !url.isFileURL, let connectedRemoteHostId {
+            UserDefaults.standard.setLastWorkspacePath(url.path, forHost: connectedRemoteHostId)
+        }
+        loadFolder(url: url)
     }
 
     /// Set the specified url as the root directory of the working space. The url can either be a local path or a remote path like sftp://xxxxx
@@ -1255,6 +1325,8 @@ extension MainApp: EditorImplementationDelegate {
             editorShortcuts = await monacoInstance._getMonacoActions()
 
             self.stateManager.isMonacoEditorInitialized = true
+            // Switching between editors creates a new instance without a language server
+            connectLanguageServiceIfNeeded()
             await loadURLQueue()
         }
     }
@@ -1285,6 +1357,9 @@ extension MainApp: EditorImplementationDelegate {
         // TODO: This can be made more robust
         activeTextEditor?.currentVersionId = versionID
         activeTextEditor?.content = content
+        if let activeTextEditor, !activeTextEditor.isSaved {
+            scheduleAutoSave(editor: activeTextEditor)
+        }
     }
 
     func editorImplementation(cursorPositionDidChange line: Int, column: Int) {

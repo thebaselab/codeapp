@@ -23,6 +23,17 @@ struct EditorOptions: Codable {
     var vimEnabled: Bool
 
     // subsequent options must be made optional
+    var indentation: IndentationMode? = nil
+    var acceptSuggestionOnEnter: Bool? = nil
+    var rulers: String? = nil
+
+    /// Columns parsed from the comma separated `rulers` setting, e.g. "80, 120"
+    var rulerColumns: [Int] {
+        (rulers ?? "")
+            .components(separatedBy: CharacterSet.decimalDigits.inverted)
+            .compactMap { Int($0) }
+            .filter { (1...1000).contains($0) }
+    }
 
     init() {
         self.fontSize = 14
@@ -39,6 +50,10 @@ struct EditorOptions: Codable {
         self.toolBarEnabled = true
         self.vimEnabled = false
     }
+}
+
+enum IndentationMode: String, Codable, CaseIterable {
+    case automatic, spaces, tabs
 }
 
 enum WordWrapOption: Codable, CaseIterable {
@@ -125,6 +140,7 @@ protocol EditorImplementation: AnyObject {
     func getSelectedValue() async -> String
     func pasteText(text: String) async
     func insertTextAtCurrentCursor(text: String) async
+    func insertTab() async
     func moveCursor(direction: CursorDirection) async
     func editorInFocus() async -> Bool
 

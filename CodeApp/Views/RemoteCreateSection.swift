@@ -92,7 +92,8 @@ struct RemoteCreateSection: View {
             url: url.absoluteString,
             useKeyAuth: false,
             privateKeyContentKeychainID: usesPrivateKey ? privateKeyContentKeyChainId : nil,
-            jumpServerUrl: usesJumpServer ? jumpServerUrl : nil
+            jumpServerUrl: usesJumpServer ? jumpServerUrl : nil,
+            username: username
         )
 
         if usesPrivateKey {
@@ -266,9 +267,9 @@ struct RemoteCreateSection: View {
                         .font(.subheadline)
 
                     Picker("remote.jump_using", selection: $jumpServerUrl) {
-                        ForEach(hostsSuitableForJumphost, id: \.url) { host in
+                        ForEach(hostsSuitableForJumphost, id: \.id) { host in
                             Text(host.rowDisplayName)
-                                .tag(host.url as String?)
+                                .tag(host.id as String?)
                         }
                     }
                     .pickerStyle(MenuPickerStyle())
@@ -310,7 +311,7 @@ struct RemoteCreateSection: View {
             }
         }
         .onAppear {
-            jumpServerUrl = hostsSuitableForJumphost.first?.url
+            jumpServerUrl = hostsSuitableForJumphost.first?.id
         }
     }
 }

@@ -30,8 +30,21 @@ struct NewFileView: View {
         }
     }
 
+    /// Prefer the name the user typed over the one of the template, completing the extension if needed
+    static func templateFileName(typedName: String, defaultName: String) -> String {
+        guard !typedName.isEmpty else { return defaultName }
+        guard (typedName as NSString).pathExtension.isEmpty else { return typedName }
+        return "\(typedName).\((defaultName as NSString).pathExtension)"
+    }
+
     func createNewFile(lang: Int, useTemplate: Bool = true) async throws {
         var content = ""
+        var fileName = name
+
+        if useTemplate && !checkNameValidity() {
+            filenameFieldIsFocused = true
+            return
+        }
 
         if !useTemplate && (!checkNameValidity() || name.isEmpty) {
             filenameFieldIsFocused = true
@@ -40,7 +53,7 @@ struct NewFileView: View {
 
         switch lang {
         case 0:
-            name = "default.py"
+            fileName = "default.py"
             content = """
                 # Created on \(UIDevice.current.name).
 
@@ -48,14 +61,14 @@ struct NewFileView: View {
 
                 """
         case 1:
-            name = "default.js"
+            fileName = "default.js"
             content = """
                 // Created on \(UIDevice.current.name).
 
                 console.log("Hello, World!")
                 """
         case 3:
-            name = "default.cpp"
+            fileName = "default.cpp"
             content = """
                 // Created on \(UIDevice.current.name).
 
@@ -68,7 +81,7 @@ struct NewFileView: View {
                 }
                 """
         case 2:
-            name = "default.c"
+            fileName = "default.c"
             content = """
                 // Created on \(UIDevice.current.name).
 
@@ -81,7 +94,7 @@ struct NewFileView: View {
                 }
                 """
         case 4:
-            name = "default.php"
+            fileName = "default.php"
             content = """
                 // Created on \(UIDevice.current.name).
 
@@ -90,7 +103,7 @@ struct NewFileView: View {
                 ?>
                 """
         case 62:
-            name = "Main.java"
+            fileName = "Main.java"
             content = """
                 // Created on \(UIDevice.current.name).
 
@@ -101,7 +114,7 @@ struct NewFileView: View {
                 }
                 """
         case 83:
-            name = "default.swift"
+            fileName = "default.swift"
             content = """
                 // Created on \(UIDevice.current.name).
 
@@ -109,7 +122,7 @@ struct NewFileView: View {
                 print("Hello, World!")
                 """
         case -2:
-            name = "index.html"
+            fileName = "index.html"
             content = """
                 <!doctype html>
                 <html>
@@ -123,7 +136,7 @@ struct NewFileView: View {
                 </html>
                 """
         case -3:
-            name = "style.css"
+            fileName = "style.css"
             content = """
                 /* Applies to the entire body of the HTML document (except where overridden by more specific
                 selectors). */
@@ -151,8 +164,22 @@ struct NewFileView: View {
             break
         }
 
+        if useTemplate {
+            fileName = NewFileView.templateFileName(typedName: name, defaultName: fileName)
+            if lang == 62 {
+                // The class has to be named after the file
+                let className = (fileName as NSString).deletingPathExtension
+                if className.range(of: "^[A-Za-z_][A-Za-z0-9_]*$", options: .regularExpression)
+                    != nil
+                {
+                    content = content.replacingOccurrences(
+                        of: "class Main ", with: "class \(className) ")
+                }
+            }
+        }
+
         do {
-            guard let targetURL = URL(string: targetUrl)?.appendingPathComponent(name) else {
+            guard let targetURL = URL(string: targetUrl)?.appendingPathComponent(fileName) else {
                 throw WorkSpaceStorage.FSError.UnableToFindASuitableName
             }
             let destinationURL = try await App.workSpaceStorage.urlWithSuffixIfExistingFileExist(

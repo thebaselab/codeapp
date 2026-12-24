@@ -697,3 +697,21 @@
 "terminal.tab.kill_confirmation.cancel" = "취소";
 "terminal.tab.kill_confirmation.kill" = "닫기";
 "terminal.tab.kill_confirmation.message" = "이 터미널은 실행 중의 프로세스가 있습니다. 정말 닫으시겠습니까?";
+
+"panel.maximize" = "Maximize Panel";
+"panel.restore" = "Restore Panel";
+"file.save_with_encoding" = "Save with Encoding";
+"settings.editor.indentation" = "Indentation";
+"settings.editor.indentation.automatic" = "Detect Automatically";
+"settings.editor.indentation.spaces" = "Spaces";
+"settings.editor.indentation.tabs" = "Tabs";
+"settings.editor.rulers" = "Rulers";
+"settings.editor.auto_save" = "Auto Save";
+"settings.editor.accept_suggestion_on_enter" = "Accept Suggestion on Enter";
+"settings.themes.import" = "Import Theme";
+"settings.themes.import.notes" = "Choose the JSON file of a VS Code theme. Touch and hold an imported theme to delete it.";
+"errors.theme.invalid" = "This file is not a VS Code color theme.";
+"errors.theme.name_taken" = "There is already a built-in theme with this name.";
+"explorer.open_parent_folder" = "Open Parent Folder";
+"explorer.refresh_folder" = "Refresh";
+"remote.forget_workspace" = "Forget Last Folder";

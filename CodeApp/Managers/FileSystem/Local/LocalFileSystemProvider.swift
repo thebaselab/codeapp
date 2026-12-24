@@ -76,7 +76,13 @@ class LocalFileSystemProvider: FileSystemProvider {
 
     func removeItem(at: URL, completionHandler: @escaping (Error?) -> Void) {
         do {
-            try FileManager.default.removeItem(at: at)
+            // Not every location has a trash, and items already in there have to go for good
+            let isInTrash = at.pathComponents.contains(".Trash")
+            if isInTrash
+                || (try? FileManager.default.trashItem(at: at, resultingItemURL: nil)) == nil
+            {
+                try FileManager.default.removeItem(at: at)
+            }
             completionHandler(nil)
         } catch {
             completionHandler(error)

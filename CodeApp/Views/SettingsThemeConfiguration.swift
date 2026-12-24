@@ -11,6 +11,25 @@ struct SettingsThemeConfiguration: View {
 
     @EnvironmentObject var App: MainApp
     @EnvironmentObject var themeManager: ThemeManager
+    @State private var showsFileImporter = false
+    @State private var errorMessage: String? = nil
+
+    private func onImport(result: Result<URL, Error>) {
+        do {
+            let theme = try themeManager.importTheme(from: result.get())
+            themeManager.setTheme(theme: theme)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func onDelete(theme: Theme) {
+        do {
+            try themeManager.removeImportedTheme(theme)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
 
     var themeSection: some View {
         List {
@@ -27,7 +46,7 @@ struct SettingsThemeConfiguration: View {
                                 .sorted { $0.name < $1.name },
                             id: \.id
                         ) { item in
-                            ThemePreview(item: item)
+                            ThemePreview(item: item, onDelete: onDelete)
                                 .environmentObject(App)
                         }
 
@@ -48,15 +67,32 @@ struct SettingsThemeConfiguration: View {
                                 .sorted { $0.name < $1.name },
                             id: \.id
                         ) { item in
-                            ThemePreview(item: item)
+                            ThemePreview(item: item, onDelete: onDelete)
                                 .environmentObject(App)
                         }
                     }
                     .frame(height: 150)
                 }
             }.listRowBackground(Color.clear)
+
+            Section(
+                content: {
+                    Button("settings.themes.import") {
+                        showsFileImporter = true
+                    }
+                }, footer: { Text("settings.themes.import.notes") })
         }
         .navigationTitle("Themes")
+        .fileImporter(
+            isPresented: $showsFileImporter, allowedContentTypes: [.json, .text, .data],
+            onCompletion: onImport
+        )
+        .alert(
+            errorMessage ?? "",
+            isPresented: Binding(
+                get: { errorMessage != nil },
+                set: { if !$0 { errorMessage = nil } })
+        ) {}
     }
 
     var body: some View {
@@ -70,6 +106,7 @@ struct ThemePreview: View {
     @EnvironmentObject var themeManager: ThemeManager
 
     var item: Theme
+    let onDelete: (Theme) -> Void
 
     @AppStorage("editorLightTheme") var selectedLightTheme: String = "Light+"
     @AppStorage("editorDarkTheme") var selectedTheme: String = "Dark+"
@@ -109,6 +146,15 @@ struct ThemePreview: View {
                 .font(.system(size: 16, weight: .regular))
         }.onTapGesture {
             themeManager.setTheme(theme: item)
+        }
+        .if(item.isImported) {
+            $0.contextMenu {
+                Button(role: .destructive) {
+                    onDelete(item)
+                } label: {
+                    Label("common.delete", systemImage: "trash")
+                }
+            }
         }
     }
 }
