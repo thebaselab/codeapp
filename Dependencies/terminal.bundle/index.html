@@ -327,6 +327,25 @@
         term.input(applyModifierStates(data));
       }
 
+      var requestedFontFamily = "Menlo";
+
+      // xterm measures the cell size once when the font changes. If the font is
+      // still loading at that point, it keeps the width of the fallback font.
+      async function applyFont(fontFamily) {
+        requestedFontFamily = fontFamily;
+        try {
+          await document.fonts.load(
+            term.options.fontSize + "px " + JSON.stringify(fontFamily)
+          );
+        } catch (error) {
+          console.error(error);
+        }
+        if (requestedFontFamily !== fontFamily) return;
+        term.options.fontFamily =
+          JSON.stringify(fontFamily) + ", Menlo, monospace";
+        window.onresize();
+      }
+
       function startInteractive() {
         localEcho.detach();
       }

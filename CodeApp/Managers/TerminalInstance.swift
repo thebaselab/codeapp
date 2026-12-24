@@ -98,24 +98,31 @@ class TerminalInstance: NSObject, WKScriptMessageHandler, WKNavigationDelegate, 
     private func applyFont(fontFamily: String) {
         guard
             let percentEncoded = fontFamily.addingPercentEncoding(
-                withAllowedCharacters: .urlPathAllowed)
+                withAllowedCharacters: .urlPathAllowed),
+            let encodedFamily = fontFamily.base64Encoded()
         else {
             return
         }
         let js = """
+            var fontFamily = base64ToString("\(encodedFamily)")
             var styles = `
                 @font-face {
-                font-family: "\(fontFamily)";
-                src: local("\(fontFamily)"),
+                font-family: ${JSON.stringify(fontFamily)};
+                src: local(${JSON.stringify(fontFamily)}),
                   url("fonts://\(percentEncoded).ttf") format("truetype");
               }
             `
-            var styleSheet = document.createElement("style")
+            var styleSheet = document.getElementById("terminal-font")
+            if (!styleSheet) {
+                styleSheet = document.createElement("style")
+                styleSheet.id = "terminal-font"
+                document.head.appendChild(styleSheet)
+            }
             styleSheet.innerHTML = styles
-            document.head.appendChild(styleSheet)
+            applyFont(fontFamily);
+            0;
             """
         executeScript(js)
-        executeScript("term.options.fontFamily = '\(fontFamily)'")
     }
 
     private func configureCustomOptions() {

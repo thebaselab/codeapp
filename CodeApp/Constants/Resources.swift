@@ -21,6 +21,10 @@ class Resources {
     static let themes = URL(fileURLWithPath: Bundle.main.resourcePath!).appendingPathComponent(
         "Themes")
 
+    static let importedThemes = FileManager.default.urls(
+        for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("Themes")
+
     static let pythonLibrary = URL(fileURLWithPath: Bundle.main.resourcePath!)
         .appendingPathComponent(
             "Library")

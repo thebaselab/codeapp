@@ -15,6 +15,7 @@ struct RemoteListSection: View {
     let onRemoveHost: (RemoteHost, Bool) -> Void
     let onConnectToHost: (RemoteHost) async throws -> Void
     let onRenameHost: (RemoteHost, String) -> Void
+    let onForgetWorkspace: (RemoteHost) -> Void
 
     var body: some View {
         Section(
@@ -26,7 +27,7 @@ struct RemoteListSection: View {
                 DescriptionText("You don't have any saved remote.")
             }
 
-            ForEach(hosts, id: \.url) { host in
+            ForEach(hosts, id: \.id) { host in
                 RemoteHostCell(
                     host: host,
                     onRemove: {
@@ -37,6 +38,9 @@ struct RemoteListSection: View {
                     },
                     onRenameHost: { name in
                         onRenameHost(host, name)
+                    },
+                    onForgetWorkspace: {
+                        onForgetWorkspace(host)
                     }
                 )
             }

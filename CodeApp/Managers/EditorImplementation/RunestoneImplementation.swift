@@ -378,6 +378,9 @@ class RunestoneImplementation: NSObject {
         textView.isEditable = !options.readOnly
         textView.showLineNumbers = options.lineNumbersEnabled
         textView.isLineWrappingEnabled = !(options.wordWrap == .off)
+        textView.indentStrategy =
+            options.indentation == .spaces
+            ? .space(length: options.tabRenderSize) : .tab(length: options.tabRenderSize)
         if let currentState = states[currentURL ?? ""] {
             textView.setState(currentState.state)
         }
@@ -612,6 +615,12 @@ extension RunestoneImplementation: EditorImplementation {
         await MainActor.run {
             self.textView.insertText(text)
         }
+    }
+
+    func insertTab() async {
+        let usesSpaces = options.indentation == .spaces
+        await insertTextAtCurrentCursor(
+            text: usesSpaces ? String(repeating: " ", count: options.tabRenderSize) : "\t")
     }
 
     func moveCursor(direction: CursorDirection) async {

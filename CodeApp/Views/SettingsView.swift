@@ -27,6 +27,7 @@ struct SettingsView: View {
         value: TerminalOptions())
     @AppStorage("runeStoneEditorEnabled") var runeStoneEditorEnabled: Bool = false
     @AppStorage("languageServiceEnabled") var languageServiceEnabled: Bool = true
+    @AppStorage("autoSaveEnabled") var autoSaveEnabled: Bool = false
 
     @State var showAllFonts = false
     @State var showsEraseAlert: Bool = false
@@ -178,10 +179,39 @@ struct SettingsView: View {
                                 "\(NSLocalizedString("Tab Size", comment: "")) (\(editorOptions.value.tabRenderSize))",
                                 value: $editorOptions.value.tabRenderSize, in: 1...8
                             )
+                            Picker(
+                                "settings.editor.indentation",
+                                selection: Binding(
+                                    get: { editorOptions.value.indentation ?? .automatic },
+                                    set: { editorOptions.value.indentation = $0 })
+                            ) {
+                                ForEach(IndentationMode.allCases, id: \.self) {
+                                    Text(
+                                        LocalizedStringKey(
+                                            "settings.editor.indentation.\($0.rawValue)"))
+                                }
+                            }
+                            HStack {
+                                Text("settings.editor.rulers")
+                                TextField(
+                                    "80, 120",
+                                    text: Binding(
+                                        get: { editorOptions.value.rulers ?? "" },
+                                        set: { editorOptions.value.rulers = $0 })
+                                )
+                                .multilineTextAlignment(.trailing)
+                                .keyboardType(.numbersAndPunctuation)
+                            }
                         }
 
                         Group {
                             Toggle("Read-only Mode", isOn: $editorOptions.value.readOnly)
+                            Toggle("settings.editor.auto_save", isOn: $autoSaveEnabled)
+                            Toggle(
+                                "settings.editor.accept_suggestion_on_enter",
+                                isOn: Binding(
+                                    get: { editorOptions.value.acceptSuggestionOnEnter ?? true },
+                                    set: { editorOptions.value.acceptSuggestionOnEnter = $0 }))
                             Toggle("UI State Restoration", isOn: self.$stateRestorationEnabled)
                         }
 
