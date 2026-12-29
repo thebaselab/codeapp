@@ -92,6 +92,13 @@ class TerminalManager: ObservableObject {
 
     private func createTerminalInstance(name: String) -> TerminalInstance {
         let terminal = TerminalInstance(root: rootURL, options: options, name: name)
+
+        let id = terminal.id
+
+        terminal.onExit = { [weak self, id] in
+            self?.closeTerminal(id: id)
+        }
+
         // We do not support creating remote terminal instances for now
         return terminal
     }

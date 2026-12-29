@@ -49,6 +49,7 @@ class TerminalInstance: NSObject, WKScriptMessageHandler, WKNavigationDelegate, 
     public var executor: Executor? = nil
     private var terminalMessageHandlerAdded = false
     public var openEditor: ((URL) -> Void)? = nil
+    public var onExit: (() -> Void)? = nil
 
     var isInteractive = false
 
@@ -366,6 +367,9 @@ class TerminalInstance: NSObject, WKScriptMessageHandler, WKNavigationDelegate, 
                 self.readLine()
             case "clear":
                 self.executeScript("localEcho._input='';" + #"term.write('\033c')"#)
+                self.readLine()
+            case "exit":
+                onExit?()
                 self.readLine()
             case "files":
                 guard let dir = self.executor?.currentWorkingDirectory.absoluteString else {
