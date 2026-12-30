@@ -21,9 +21,6 @@ private let LOCAL_EXECUTION_COMMANDS = [
     ],
 ]
 
-// Build products, relative to the directory the compiler writes them to
-private let COMPILED_OUTPUTS = ["c": "a.out", "cpp": "a.out"]
-
 class LocalExecutionExtension: CodeAppExtension {
     override func onInitialize(app: MainApp, contribution: CodeAppExtension.Contribution) {
         let toolbarItem = ToolbarItem(
@@ -78,12 +75,6 @@ class LocalExecutionExtension: CodeAppExtension {
 
         // Another tap may have started a run while the file was being saved
         guard !executor.isBusy else { return }
-
-        // Otherwise the previous build runs again when the compiler reports an error
-        if let output = COMPILED_OUTPUTS[activeTextEditor.languageIdentifier] {
-            try? FileManager.default.removeItem(
-                at: executor.currentWorkingDirectory.appendingPathComponent(output))
-        }
 
         let sanitizedUrl = activeTextEditor.url.path.replacingOccurrences(of: " ", with: #"\ "#)
         let urlParent = activeTextEditor.url.deletingLastPathComponent().path
