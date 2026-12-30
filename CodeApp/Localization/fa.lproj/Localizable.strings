@@ -582,7 +582,11 @@
 "remote.port_forward.configure_description" = "برای دسترسی به درگاهی در دستگاه راه‌دور، فوروارد درگاه را پیکربندی کنید.";
 "remote.port_forward.address_example" = "مانند 6000 یا 127.0.0.1:6000";
 "remote.settings.ssh_remote" = "راه‌دور SSH";
-"remote.settings.resolve_home_path" = "حل مسیر پوشهٔ آغازین (Home)";
+"remote.settings.workspace_path" = "پوشه فضای کاری SSH";
+"remote.settings.workspace_path.server_default" = "پوشه پیش‌فرض سرور";
+"remote.settings.workspace_path.home" = "پوشه خانگی";
+"remote.settings.workspace_path.last_opened" = "آخرین پوشه بازشده";
+
 "terminal.tab.accessibility.active" = "فعال";
 "terminal.tab.accessibility.running" = "در حال اجرا";
 "terminal.tab.accessibility.hint" = "برای رفتن به این ترمینال ضربه بزنید";

@@ -689,7 +689,10 @@
 "remote.port_forward.configure_description" = "Bir bağlantı noktası yönlendirmesi yapılandırmak için yerel ve uzak adresi girin. Bir adres girerseniz bağlantı noktası 22 kullanılacaktır.";
 "remote.port_forward.address_example" = "örn. 6000 veya 127.0.0.1:6000";
 "remote.settings.ssh_remote" = "SSH Bağlantısı";
-"remote.settings.resolve_home_path" = "Yolu çözümle";
+"remote.settings.workspace_path" = "SSH Çalışma Alanı Dizini";
+"remote.settings.workspace_path.server_default" = "Varsayılan Sunucu Dizini";
+"remote.settings.workspace_path.home" = "Ana Dizin";
+"remote.settings.workspace_path.last_opened" = "Son Açılan Dizin";
 
 "terminal.tab.accessibility.active" = "Aktif";
 "terminal.tab.accessibility.running" = "Çalışıyor";

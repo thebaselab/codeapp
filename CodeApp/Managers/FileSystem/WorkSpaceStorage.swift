@@ -10,7 +10,8 @@ import Foundation
 import SwiftUI
 
 class WorkSpaceStorage: ObservableObject {
-    @AppStorage("remoteShouldResolveHomePath") var remoteShouldResolveHomePath = false
+    @AppStorage("remote.workspacePath") var remoteWorkspacePath: RemoteWorkspacePath =
+        .defaultValue
 
     @Published var currentDirectory: FileItemRepresentable
     @Published var explorerIsBusy = false
@@ -208,7 +209,8 @@ class WorkSpaceStorage: ObservableObject {
 
                 completionHandler(nil)
 
-                if let workspacePath, await fs.directoryExists(atPath: workspacePath),
+                if remoteWorkspacePath == .lastOpened, let workspacePath,
+                    await fs.directoryExists(atPath: workspacePath),
                     let hostName = host.host,
                     let baseURL = URL(string: "sftp://\(hostName)")
                 {
@@ -218,7 +220,7 @@ class WorkSpaceStorage: ObservableObject {
                 }
 
                 var homePath: String? = ""
-                if remoteShouldResolveHomePath {
+                if remoteWorkspacePath == .home {
                     homePath = await fs.resolveSymbolicLink(atPath: ".")
                 }
 

@@ -725,7 +725,10 @@
 "remote.port_forward.configure_description" = "Настройте переадресацию портов для доступа к порту на удаленной машине.";
 "remote.port_forward.address_example" = "пр. 6000 или 127.0.0.1:6000";
 "remote.settings.ssh_remote" = "SSH-подключение";
-"remote.settings.resolve_home_path" = "Открывать домашний каталог";
+"remote.settings.workspace_path" = "Каталог рабочего пространства SSH";
+"remote.settings.workspace_path.server_default" = "Каталог сервера по умолчанию";
+"remote.settings.workspace_path.home" = "Домашний каталог";
+"remote.settings.workspace_path.last_opened" = "Последний открытый каталог";
 "terminal.tab.accessibility.active" = "Активна";
 "terminal.tab.accessibility.running" = "Выполняется";
 "terminal.tab.accessibility.hint" = "Нажмите, чтобы переключиться на этот терминал";

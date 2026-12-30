@@ -584,7 +584,10 @@ are licensed under [BSD-3-Clause License](https://en.wikipedia.org/wiki/BSD_lice
 "remote.port_forward.configure_description" = "Configure port forwarding to access a port on the remote machine.";
 "remote.port_forward.address_example" = "e.g. 6000 or 127.0.0.1:6000";
 "remote.settings.ssh_remote" = "SSH Remote";
-"remote.settings.resolve_home_path" = "Resolve Home Path";
+"remote.settings.workspace_path" = "SSH Workspace Directory";
+"remote.settings.workspace_path.server_default" = "Default Server Directory";
+"remote.settings.workspace_path.home" = "Home Directory";
+"remote.settings.workspace_path.last_opened" = "Last Opened Directory";
 "terminal.tab.accessibility.active" = "Active";
 "terminal.tab.accessibility.running" = "Running";
 "terminal.tab.accessibility.hint" = "Tap to switch to this terminal";

@@ -14,6 +14,16 @@ enum RemoteType: String, CaseIterable, Identifiable {
     var id: String { self.rawValue }
 }
 
+enum RemoteWorkspacePath: String, CaseIterable {
+    case serverDefault
+    case home
+    case lastOpened
+
+    static var defaultValue: Self {
+        UserDefaults.standard.bool(forKey: "remoteShouldResolveHomePath") ? .home : .serverDefault
+    }
+}
+
 struct RemoteHost: Codable {
     var url: String
     var useKeyAuth: Bool  // Legacy flag for in-file id_rsa key authentication (.ssh/id_rsa)

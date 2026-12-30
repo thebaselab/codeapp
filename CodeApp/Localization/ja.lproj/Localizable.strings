@@ -690,7 +690,10 @@
 "remote.port_forward.configure_description" = "ポートフォワーディングを使用すると、リモート ホストのポートをローカル ホストに転送できます。";
 "remote.port_forward.address_example" = "例えば 6000 または 127.0.0.1:6000";
 "remote.settings.ssh_remote" = "SSH リモート";
-"remote.settings.resolve_home_path" = "ホーム パスを解決する";
+"remote.settings.workspace_path" = "SSHワークスペースのディレクトリ";
+"remote.settings.workspace_path.server_default" = "サーバーのデフォルトディレクトリ";
+"remote.settings.workspace_path.home" = "ホームディレクトリ";
+"remote.settings.workspace_path.last_opened" = "最後に開いたディレクトリ";
 
 "terminal.tab.accessibility.active" = "アクティブ";
 "terminal.tab.accessibility.running" = "実行中";

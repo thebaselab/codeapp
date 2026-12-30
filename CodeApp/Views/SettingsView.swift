@@ -20,7 +20,8 @@ struct SettingsView: View {
     @AppStorage("alwaysOpenInNewTab") var alwaysOpenInNewTab: Bool = false
     @AppStorage("stateRestorationEnabled") var stateRestorationEnabled = true
     @AppStorage("communityTemplatesEnabled") var communityTemplatesEnabled = true
-    @AppStorage("remoteShouldResolveHomePath") var remoteShouldResolveHomePath = false
+    @AppStorage("remote.workspacePath") var remoteWorkspacePath: RemoteWorkspacePath =
+        .defaultValue
     @AppStorage("editorOptions") var editorOptions: CodableWrapper<EditorOptions> = .init(
         value: EditorOptions())
     @AppStorage("terminalOptions") var terminalOptions: CodableWrapper<TerminalOptions> = .init(
@@ -110,8 +111,14 @@ struct SettingsView: View {
                     }
 
                     Section("remote.settings.ssh_remote") {
-                        Toggle(
-                            "remote.settings.resolve_home_path", isOn: $remoteShouldResolveHomePath)
+                        Picker("remote.settings.workspace_path", selection: $remoteWorkspacePath) {
+                            Text("remote.settings.workspace_path.server_default")
+                                .tag(RemoteWorkspacePath.serverDefault)
+                            Text("remote.settings.workspace_path.home")
+                                .tag(RemoteWorkspacePath.home)
+                            Text("remote.settings.workspace_path.last_opened")
+                                .tag(RemoteWorkspacePath.lastOpened)
+                        }
                     }
 
                     Section(header: Text(NSLocalizedString("EXPLORER", comment: ""))) {

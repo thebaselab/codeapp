@@ -687,7 +687,10 @@
 "remote.port_forward.configure_description" = "원격 시스템의 포트에 액세스하도록 포트 전달을 구성합니다.";
 "remote.port_forward.address_example" = "예를 들어 6000 또는 127.0.0.1:6000";
 "remote.settings.ssh_remote" = "SSH 원격 서버";
-"remote.settings.resolve_home_path" = "홈 경로 해결";
+"remote.settings.workspace_path" = "SSH 작업 공간 디렉터리";
+"remote.settings.workspace_path.server_default" = "서버 기본 디렉터리";
+"remote.settings.workspace_path.home" = "홈 디렉터리";
+"remote.settings.workspace_path.last_opened" = "마지막으로 연 디렉터리";
 
 "terminal.tab.accessibility.active" = "활성";
 "terminal.tab.accessibility.running" = "실행 중";

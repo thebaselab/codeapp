@@ -726,7 +726,10 @@ sont sous licence [BSD-3-Clause License](https://en.wikipedia.org/wiki/BSD_licen
 "remote.port_forward.configure_description" = "Configurez la redirection de port pour accéder à un port sur la machine distante.";
 "remote.port_forward.address_example" = "Par exemple : 6000 ou 127.0.0.1:6000";
 "remote.settings.ssh_remote" = "SSH distant";
-"remote.settings.resolve_home_path" = "Résoudre le chemin du répertoire personnel";
+"remote.settings.workspace_path" = "Dossier de l’espace de travail SSH";
+"remote.settings.workspace_path.server_default" = "Dossier par défaut du serveur";
+"remote.settings.workspace_path.home" = "Dossier personnel";
+"remote.settings.workspace_path.last_opened" = "Dernier dossier ouvert";
 "terminal.tab.accessibility.active" = "Actif";
 "terminal.tab.accessibility.running" = "En cours d’exécution";
 "terminal.tab.accessibility.hint" = "Appuyez pour basculer vers ce terminal";

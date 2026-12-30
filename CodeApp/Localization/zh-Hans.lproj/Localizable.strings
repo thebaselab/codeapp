@@ -680,7 +680,10 @@
 "remote.port_forward.configure_description" = "您可以使用端口转发功能将本地端口转发到远程服务器。";
 "remote.port_forward.address_example" = "例如 6000 或 127.0.0.1:6000";
 "remote.settings.ssh_remote" = "SSH 远程";
-"remote.settings.resolve_home_path" = "解析主目录路径";
+"remote.settings.workspace_path" = "SSH 工作区目录";
+"remote.settings.workspace_path.server_default" = "服务器默认目录";
+"remote.settings.workspace_path.home" = "主目录";
+"remote.settings.workspace_path.last_opened" = "上次打开的目录";
 "terminal.tab.accessibility.active" = "活跃";
 "terminal.tab.accessibility.running" = "运行中";
 "terminal.tab.accessibility.hint" = "点按以切换到此终端";

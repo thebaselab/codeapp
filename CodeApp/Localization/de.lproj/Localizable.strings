@@ -690,7 +690,10 @@
 "remote.port_forward.configure_description" = "Um eine Portweiterleitung zu konfigurieren, geben Sie die lokale und die Remote-Adresse ein. Wenn Sie eine Adresse eingeben, wird der Port 22 verwendet.";
 "remote.port_forward.address_example" = "z.B. 6000 oder 127.0.0.1:6000";
 "remote.settings.ssh_remote" = "SSH Remote";
-"remote.settings.resolve_home_path" = "Pfad auflösen";
+"remote.settings.workspace_path" = "SSH-Arbeitsbereichsverzeichnis";
+"remote.settings.workspace_path.server_default" = "Standardverzeichnis des Servers";
+"remote.settings.workspace_path.home" = "Persönliches Verzeichnis";
+"remote.settings.workspace_path.last_opened" = "Zuletzt geöffnetes Verzeichnis";
 
 "terminal.tab.accessibility.active" = "Aktiv";
 "terminal.tab.accessibility.running" = "Läuft";
