@@ -570,9 +570,13 @@ extension WorkSpaceStorage: FileSystemProvider {
         }
 
         if to.scheme != "file" {
-            let fileToInsert = FileItemRepresentable(
-                url: to.absoluteString, isDirectory: to.isDirectory)
-            insertToTree(file: fileToInsert)
+            attributesOfItem(at: to) { [weak self] attributes, error in
+                guard let self = self else { return }
+                let isDirectory = attributes?[.type] as? FileAttributeType == .typeDirectory
+                let fileToInsert = FileItemRepresentable(
+                    url: to.absoluteString, isDirectory: isDirectory)
+                insertToTree(file: fileToInsert)
+            }
         }
         DispatchQueue.main.async {
             self.explorerIsBusy = true
@@ -593,10 +597,14 @@ extension WorkSpaceStorage: FileSystemProvider {
             return
         }
         if scheme != "file" {
-            let fileToInsert = FileItemRepresentable(
-                url: to.absoluteString, isDirectory: to.isDirectory)
-            insertToTree(file: fileToInsert)
-            removeFromTree(url: at)
+            attributesOfItem(at: at) { [weak self] attributes, error in
+                guard let self = self else { return }
+                let isDirectory = attributes?[.type] as? FileAttributeType == .typeDirectory
+                let fileToInsert = FileItemRepresentable(
+                    url: to.absoluteString, isDirectory: isDirectory)
+                self.insertToTree(file: fileToInsert)
+                self.removeFromTree(url: at)
+            }
         }
         DispatchQueue.main.async {
             self.explorerIsBusy = true

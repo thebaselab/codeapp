@@ -100,6 +100,11 @@ class FTPFileSystemProvider: FileSystemProvider {
                     .size: file.size,
                     .modificationDate: file.modifiedDate,
                     .creationDate: file.creationDate,
+                    .type: file.isDirectory
+                        ? FileAttributeType.typeDirectory
+                        : (file.isRegularFile
+                            ? FileAttributeType.typeRegular
+                            : (file.isSymLink ? FileAttributeType.typeSymbolicLink : nil)),
                 ], nil)
         }
     }
