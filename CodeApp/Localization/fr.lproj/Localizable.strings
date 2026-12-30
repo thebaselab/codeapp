@@ -755,4 +755,3 @@ sont sous licence [BSD-3-Clause License](https://en.wikipedia.org/wiki/BSD_licen
 "errors.theme.name_taken" = "There is already a built-in theme with this name.";
 "explorer.open_parent_folder" = "Open Parent Folder";
 "explorer.refresh_folder" = "Refresh";
-"remote.forget_workspace" = "Forget Last Folder";

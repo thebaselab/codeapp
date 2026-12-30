@@ -720,4 +720,3 @@
 "errors.theme.name_taken" = "Es gibt bereits ein mitgeliefertes Theme mit diesem Namen.";
 "explorer.open_parent_folder" = "Übergeordneten Ordner öffnen";
 "explorer.refresh_folder" = "Aktualisieren";
-"remote.forget_workspace" = "Letzten Ordner vergessen";

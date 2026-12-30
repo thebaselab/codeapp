@@ -77,11 +77,6 @@ struct RemoteContainer: View {
         UserDefaults.standard.remoteHosts = hosts
     }
 
-    func onForgetWorkspace(host: RemoteHost) {
-        UserDefaults.standard.setLastWorkspacePath(nil, forHost: host.id)
-        hosts = UserDefaults.standard.remoteHosts
-    }
-
     private func requestManualAuthenticationForHost(host: RemoteHost) async throws -> URLCredential
     {
         let hostPasswordPair = try await authenticationRequestManager.requestPasswordAuthentication(
@@ -289,7 +284,7 @@ struct RemoteContainer: View {
                 } else {
                     RemoteListSection(
                         hosts: hosts, onRemoveHost: onRemoveHost, onConnectToHost: onConnectToHost,
-                        onRenameHost: onRenameHost, onForgetWorkspace: onForgetWorkspace)
+                        onRenameHost: onRenameHost)
                     RemoteCreateSection(
                         hosts: hosts,
                         onConnectToHostWithCredentials: onConnectToHostWithCredentials,
