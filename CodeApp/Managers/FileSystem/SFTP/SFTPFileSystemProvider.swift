@@ -357,7 +357,11 @@ extension SFTPFileSystemProvider: FileSystemProvider {
 
     func removeItem(at: URL, completionHandler: @escaping (Error?) -> Void) {
         queue.async {
-            let success = self.session.sftp.removeFile(atPath: at.path)
+            let isDirectory = self.session.sftp.directoryExists(atPath: at.path)
+            let success =
+                isDirectory
+                ? self.session.sftp.removeDirectory(atPath: at.path)
+                : self.session.sftp.removeFile(atPath: at.path)
             if success {
                 completionHandler(nil)
             } else {
