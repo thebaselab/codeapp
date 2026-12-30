@@ -8,7 +8,7 @@
 import Foundation
 
 extension String {
-    var removingPercentEncoding: String {
+    var removingPercentEncodingThrowing: String {
         get throws {
             guard let result = self.removingPercentEncoding else {
                 throw NSError(descriptionKey: "Invalid percent-encoding sequence")
