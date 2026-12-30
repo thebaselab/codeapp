@@ -290,7 +290,9 @@ extension SFTPFileSystemProvider: FileSystemProvider {
 
     func fileExists(at url: URL, completionHandler: @escaping (Bool) -> Void) {
         queue.async {
-            completionHandler(self.session.sftp.fileExists(atPath: url.path))
+            completionHandler(
+                self.session.sftp.fileExists(atPath: url.path)
+                    || self.session.sftp.directoryExists(atPath: url.path))
         }
     }
 
@@ -413,6 +415,10 @@ extension SFTPFileSystemProvider: FileSystemProvider {
                 [
                     .modificationDate: attributes.modificationDate,
                     .size: attributes.fileSize,
+                    .type: attributes.isDirectory
+                        ? FileAttributeType.typeDirectory
+                        : (attributes.isSymbolicLink
+                            ? FileAttributeType.typeSymbolicLink : FileAttributeType.typeRegular),
                 ], nil)
         }
     }
