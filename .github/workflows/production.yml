@@ -1,6 +1,9 @@
 name: Build & Upload to App Store
 on: [workflow_dispatch]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.ref }}
   cancel-in-progress: true
@@ -12,9 +15,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v3.7.0
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Deploy production build to App Store via Fastlane
         run: fastlane beta
