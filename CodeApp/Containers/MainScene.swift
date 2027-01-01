@@ -148,6 +148,7 @@ private struct MainView: View {
     @SceneStorage("sidebar.visible") var isSideBarVisible: Bool = DefaultUIState.SIDEBAR_VISIBLE
     @SceneStorage("panel.height") var panelHeight: Double = DefaultUIState.PANEL_HEIGHT
     @SceneStorage("panel.visible") var isPanelVisible: Bool = DefaultUIState.PANEL_IS_VISIBLE
+    @SceneStorage("panel.maximized") var isPanelMaximized: Bool = false
 
     func openConsolePanel() {
         if panelHeight < 70 {
@@ -178,20 +179,42 @@ private struct MainView: View {
                                     .environmentObject(extensionManager.toolbarManager)
                                     .frame(height: 40)
 
-                                EditorView()
-                                    .disabled(horizontalSizeClass == .compact && isSideBarVisible)
-                                    .sheet(isPresented: $stateManager.showsNewFileSheet) {
-                                        NewFileView(
-                                            targetUrl: App.workSpaceStorage.currentDirectory.url
-                                        ).environmentObject(App)
-                                    }
-                                    .environmentObject(extensionManager.editorProviderManager)
+                                GeometryReader { contentGeometry in
+                                    VStack(spacing: 0) {
+                                        if !isPanelVisible || !isPanelMaximized {
+                                            EditorView()
+                                                .frame(minHeight: 0, maxHeight: .infinity)
+                                                .clipped()
+                                                .disabled(
+                                                    horizontalSizeClass == .compact
+                                                        && isSideBarVisible
+                                                )
+                                                .sheet(isPresented: $stateManager.showsNewFileSheet)
+                                            {
+                                                NewFileView(
+                                                    targetUrl: App.workSpaceStorage.currentDirectory
+                                                        .url
+                                                ).environmentObject(App)
+                                            }
+                                                .environmentObject(
+                                                    extensionManager.editorProviderManager
+                                                )
+                                        } else {
+                                            Spacer(minLength: 0)
+                                        }
 
-                                if isPanelVisible {
-                                    PanelView(
-                                        windowHeight: geometry.size.height
-                                    )
-                                    .environmentObject(extensionManager.panelManager)
+                                        if isPanelVisible {
+                                            PanelView(
+                                                isPanelMaximized: $isPanelMaximized,
+                                                maxHeight: contentGeometry.size.height
+                                            )
+                                            .layoutPriority(1)
+                                            .environmentObject(extensionManager.panelManager)
+                                            .transition(.move(edge: .bottom))
+                                        }
+                                    }
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                    .clipped()
                                 }
                             }
                             .blur(

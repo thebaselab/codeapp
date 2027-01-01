@@ -9,27 +9,10 @@ import SwiftUI
 import ios_system
 
 private let PANEL_MINIMUM_HEIGHT: CGFloat = 40
-private let TOP_BAR_HEIGHT: CGFloat = 40
-private let EDITOR_MINIMUM_HEIGHT: CGFloat = 8
-private let BOTTOM_BAR_HEIGHT: CGFloat = 20
-
-struct PanelToolbarButton: View {
-    let systemName: String
-    let onTapGesture: () -> Void
-
-    var body: some View {
-        Button(action: onTapGesture) {
-            Image(systemName: systemName)
-                .font(.system(size: 12, weight: .light))
-                .foregroundColor(Color.init(id: "panelTitle.activeForeground"))
-                .padding(3)
-                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .hoverEffect(.highlight)
-                .frame(minWidth: 0, maxWidth: 8, minHeight: 0, maxHeight: 8)
-                .padding(.horizontal)
-        }
-    }
-}
+private let PANEL_SNAP_DISTANCE: CGFloat = 40
+private let PANEL_TOOLBAR_HEIGHT: CGFloat = 24
+private let PANEL_CORNER_RADIUS: CGFloat = 12
+private let PANEL_HANDLE_HIT_WIDTH: CGFloat = 44
 
 private struct PanelTabLabel: View {
     let panel: Panel
@@ -78,22 +61,12 @@ private struct Implementation: View {
     @EnvironmentObject var panelManager: PanelManager
     @SceneStorage("panel.focusedId") var currentPanelId: String = DefaultUIState.PANEL_FOCUSED_ID
 
-    let isMaximized: Bool
-    let onToggleMaximized: () -> Void
-
     var currentPanel: Panel? {
         panelManager.panels.first(where: { $0.labelId == currentPanelId })
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Rectangle()
-                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: 1)
-                    .foregroundColor(
-                        Color.init(id: "panel.border"))
-            }
-
             HStack {
                 PanelTabs()
 
@@ -103,15 +76,7 @@ private struct Implementation: View {
                     .toolBarView
                     .padding(.horizontal)
                     .environmentObject(panelManager)
-
-                PanelToolbarButton(
-                    systemName: isMaximized ? "chevron.down" : "chevron.up",
-                    onTapGesture: onToggleMaximized
-                )
-                .accessibilityLabel(
-                    Text(LocalizedStringKey(isMaximized ? "panel.restore" : "panel.maximize")))
-
-            }.frame(height: 14).padding(.vertical, 5)
+            }.frame(height: PANEL_TOOLBAR_HEIGHT)
 
             HStack {
                 if let currentPanel = currentPanel {
@@ -139,71 +104,184 @@ struct PanelView: View {
 
     @SceneStorage("panel.height.restore") var heightToRestore: Double = DefaultUIState.PANEL_HEIGHT
 
+    @Binding var isPanelMaximized: Bool
+
     @State var showSheet = false
-    @GestureState private var translation: CGFloat?
+    @State private var currentHeight: CGFloat?
+    @State private var dragStartHeight: CGFloat?
+    @State private var isClosingFromDrag = false
+    @GestureState private var isDragging = false
+    @GestureState private var isHandlePressed = false
 
-    var maxHeight: CGFloat {
-        windowHeight
-            - UIApplication.shared.getSafeArea(edge: .top)
-            - UIApplication.shared.getSafeArea(edge: .bottom)
-            - TOP_BAR_HEIGHT
-            - EDITOR_MINIMUM_HEIGHT
-            - BOTTOM_BAR_HEIGHT
+    let maxHeight: CGFloat
+
+    private var displayedHeight: CGFloat {
+        min(currentHeight ?? (isPanelMaximized ? maxHeight : CGFloat(panelHeight)), maxHeight)
     }
-    var windowHeight: CGFloat
 
-    var isMaximized: Bool {
-        panelHeight >= maxHeight
+    private func handleContains(_ point: CGPoint, geometry: GeometryProxy) -> Bool {
+        let frame = geometry.frame(in: .global)
+        let handleFrame = CGRect(
+            x: frame.midX - PANEL_HANDLE_HIT_WIDTH / 2,
+            y: frame.minY,
+            width: PANEL_HANDLE_HIT_WIDTH,
+            height: frame.height
+        )
+        return handleFrame.contains(point)
     }
 
     func toggleMaximized() {
         withAnimation(.easeInOut(duration: 0.2)) {
-            if isMaximized {
-                panelHeight =
+            if isPanelMaximized {
+                let restoredHeight =
                     heightToRestore < maxHeight ? heightToRestore : DefaultUIState.PANEL_HEIGHT
+                currentHeight = restoredHeight
+                panelHeight = restoredHeight
+                isPanelMaximized = false
             } else {
-                heightToRestore = panelHeight
+                heightToRestore = displayedHeight
+                currentHeight = maxHeight
                 panelHeight = maxHeight
+                isPanelMaximized = true
             }
         }
     }
 
-    func evaluateProposedHeight(proposal: CGFloat) {
-        if proposal < PANEL_MINIMUM_HEIGHT {
-            showsPanel = false
-            panelHeight = DefaultUIState.PANEL_HEIGHT
-        } else if proposal > maxHeight {
-            panelHeight = maxHeight
+    private func finishResizing(proposal: CGFloat, startHeight: CGFloat) {
+        let hideThreshold = min(PANEL_MINIMUM_HEIGHT + PANEL_SNAP_DISTANCE, maxHeight / 2)
+        let maximizeThreshold = maxHeight - min(PANEL_SNAP_DISTANCE, maxHeight / 2)
+
+        if proposal < hideThreshold {
+            isClosingFromDrag = true
+            withAnimation(.easeInOut(duration: 0.2)) {
+                showsPanel = false
+                panelHeight = DefaultUIState.PANEL_HEIGHT
+                isPanelMaximized = false
+            }
+        } else if proposal >= maximizeThreshold {
+            if !isPanelMaximized {
+                heightToRestore = startHeight
+            }
+            withAnimation(.easeInOut(duration: 0.2)) {
+                currentHeight = maxHeight
+                panelHeight = maxHeight
+                isPanelMaximized = true
+            }
         } else {
+            currentHeight = proposal
             panelHeight = proposal
+            isPanelMaximized = false
         }
     }
 
     var body: some View {
-        if #available(iOS 26.0, *) {
-            Implementation(isMaximized: isMaximized, onToggleMaximized: toggleMaximized)
-                .frame(height: min(CGFloat(panelHeight), maxHeight))
-                .background(Color.init(id: "editor.background"))
-                .gesture(
-                    DragGesture(minimumDistance: 10.0, coordinateSpace: .global)
-                        .updating($translation) { value, gestureState, transaction in
-                            let proposedNewHeight =
-                                panelHeight - value.translation.height + (translation ?? 0)
-                            evaluateProposedHeight(proposal: proposedNewHeight)
-                            gestureState = value.translation.height
+        VStack(spacing: 0) {
+            GeometryReader { geometry in
+                ZStack {
+                    Color.clear
+                    Capsule()
+                        .fill(Color.init(id: "panelTitle.inactiveForeground").opacity(0.3))
+                        .frame(width: 36, height: 5)
+                        .scaleEffect(isHandlePressed ? 1.15 : 1)
+                        .animation(.easeInOut(duration: 0.12), value: isHandlePressed)
+                        .frame(width: PANEL_HANDLE_HIT_WIDTH, height: geometry.size.height)
+                        .contentShape(Rectangle())
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(
+                            Text(
+                                LocalizedStringKey(
+                                    isPanelMaximized ? "panel.restore" : "panel.maximize")
+                            )
+                        )
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction {
+                            toggleMaximized()
                         }
-                )
-        } else {
-            Implementation(isMaximized: isMaximized, onToggleMaximized: toggleMaximized)
-                .frame(height: min(CGFloat(panelHeight), maxHeight))
-                .background(Color.init(id: "editor.background"))
+                }
+                .contentShape(Rectangle())
                 .gesture(
-                    DragGesture()
+                    DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                        .updating($isDragging) { _, gestureState, _ in
+                            gestureState = true
+                        }
+                        .updating($isHandlePressed) { value, gestureState, _ in
+                            gestureState =
+                                dragStartHeight == nil
+                                && max(
+                                    abs(value.translation.width), abs(value.translation.height)
+                                ) < 10
+                                && handleContains(value.startLocation, geometry: geometry)
+                        }
                         .onChanged { value in
-                            let proposedNewHeight = panelHeight - value.translation.height
-                            evaluateProposedHeight(proposal: proposedNewHeight)
+                            guard
+                                dragStartHeight != nil
+                                    || max(
+                                        abs(value.translation.width), abs(value.translation.height)
+                                    ) >= 10
+                            else { return }
+                            let startHeight = dragStartHeight ?? displayedHeight
+                            dragStartHeight = startHeight
+                            currentHeight = min(
+                                max(startHeight - value.translation.height, PANEL_MINIMUM_HEIGHT),
+                                maxHeight
+                            )
+                        }
+                        .onEnded { value in
+                            if let startHeight = dragStartHeight {
+                                finishResizing(
+                                    proposal: startHeight - value.translation.height,
+                                    startHeight: startHeight
+                                )
+                                dragStartHeight = nil
+                            } else if handleContains(value.startLocation, geometry: geometry) {
+                                toggleMaximized()
+                            }
                         }
                 )
+            }
+            .frame(height: min(32, max(0, displayedHeight - PANEL_TOOLBAR_HEIGHT)))
+
+            Implementation()
+        }
+        .frame(height: displayedHeight)
+        .background(Color.init(id: "editor.background"))
+        .cornerRadius(PANEL_CORNER_RADIUS, corners: [.topLeft, .topRight])
+        .background(Color.init(id: "editor.background"))
+        .overlay(alignment: .top) {
+            RoundedCorner(radius: PANEL_CORNER_RADIUS, corners: [.topLeft, .topRight])
+                .stroke(Color.init(id: "panel.border"), lineWidth: 1)
+                .frame(height: PANEL_CORNER_RADIUS * 2)
+                .mask(alignment: .top) {
+                    Rectangle().frame(height: PANEL_CORNER_RADIUS)
+                }
+                .allowsHitTesting(false)
+        }
+        .onChange(of: panelHeight) { height in
+            if dragStartHeight == nil && !isClosingFromDrag {
+                currentHeight = height
+            }
+        }
+        .onChange(of: showsPanel) { visible in
+            if visible && isClosingFromDrag {
+                isClosingFromDrag = false
+                currentHeight = panelHeight
+            }
+        }
+        .onChange(of: maxHeight) { height in
+            if isPanelMaximized && dragStartHeight == nil {
+                currentHeight = height
+            }
+        }
+        .onChange(of: isDragging) { isDragging in
+            if !isDragging {
+                // Allow onEnded to commit the height before cleaning up a cancelled gesture.
+                DispatchQueue.main.async {
+                    if !self.isDragging, let startHeight = dragStartHeight {
+                        currentHeight = startHeight
+                        dragStartHeight = nil
+                    }
+                }
+            }
         }
     }
 }
