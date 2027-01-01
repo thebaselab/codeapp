@@ -31,56 +31,83 @@ struct SettingsThemeConfiguration: View {
         }
     }
 
+    private func sectionTitle(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .textCase(.uppercase)
+            .accessibilityAddTraits(.isHeader)
+    }
+
     var themeSection: some View {
-        List {
-            Section("Dark Themes") {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 20) {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                VStack(alignment: .leading, spacing: 8) {
+                    sectionTitle("Dark Themes")
 
-                        ForEach(
-                            themeManager.themes
-                                .filter { $0.name == "Dark+" }
-                                + themeManager.themes
-                                .filter { $0.isDark }
-                                .filter { $0.name != "Dark+" }
-                                .sorted { $0.name < $1.name },
-                            id: \.id
-                        ) { item in
-                            ThemePreview(item: item, onDelete: onDelete)
-                                .environmentObject(App)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 4) {
+                            ForEach(
+                                themeManager.themes
+                                    .filter { $0.name == "Dark+" }
+                                    + themeManager.themes
+                                    .filter { $0.isDark }
+                                    .filter { $0.name != "Dark+" }
+                                    .sorted { $0.name < $1.name },
+                                id: \.id
+                            ) { item in
+                                ThemePreview(item: item, onDelete: onDelete)
+                                    .environmentObject(App)
+                            }
                         }
-
+                        .frame(height: 166)
                     }
-                    .frame(height: 150)
+                    .modifier(ThemeScrollClipModifier())
                 }
-            }.listRowBackground(Color.clear)
 
-            Section("Light Themes") {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 20) {
-                        ForEach(
-                            themeManager.themes
-                                .filter { $0.name == "Light+" }
-                                + themeManager.themes
-                                .filter { !$0.isDark }
-                                .filter { $0.name != "Light+" }
-                                .sorted { $0.name < $1.name },
-                            id: \.id
-                        ) { item in
-                            ThemePreview(item: item, onDelete: onDelete)
-                                .environmentObject(App)
+                VStack(alignment: .leading, spacing: 8) {
+                    sectionTitle("Light Themes")
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 4) {
+                            ForEach(
+                                themeManager.themes
+                                    .filter { $0.name == "Light+" }
+                                    + themeManager.themes
+                                    .filter { !$0.isDark }
+                                    .filter { $0.name != "Light+" }
+                                    .sorted { $0.name < $1.name },
+                                id: \.id
+                            ) { item in
+                                ThemePreview(item: item, onDelete: onDelete)
+                                    .environmentObject(App)
+                            }
                         }
+                        .frame(height: 166)
                     }
-                    .frame(height: 150)
+                    .modifier(ThemeScrollClipModifier())
                 }
-            }.listRowBackground(Color.clear)
 
-            Section(
-                content: {
-                    Button("settings.themes.import") {
+                VStack(alignment: .leading, spacing: 8) {
+                    Button {
                         showsFileImporter = true
+                    } label: {
+                        Text("settings.themes.import")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .padding(.horizontal, 16)
+                            .contentShape(Rectangle())
                     }
-                }, footer: { Text("settings.themes.import.notes") })
+                    .background(Color(uiColor: .secondarySystemGroupedBackground))
+                    .cornerRadius(10)
+
+                    Text("settings.themes.import.notes")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 16)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 20)
         }
         .navigationTitle("Themes")
         .fileImporter(
@@ -97,6 +124,17 @@ struct SettingsThemeConfiguration: View {
 
     var body: some View {
         themeSection.background(Color(id: "sideBar.background"))
+    }
+}
+
+private struct ThemeScrollClipModifier: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 17, *) {
+            content.scrollClipDisabled()
+        } else {
+            content
+        }
     }
 }
 
@@ -144,17 +182,21 @@ struct ThemePreview: View {
 
             Text(item.name)
                 .font(.system(size: 16, weight: .regular))
-        }.onTapGesture {
+        }
+        .padding(8)
+        .onTapGesture {
             themeManager.setTheme(theme: item)
         }
         .if(item.isImported) {
-            $0.contextMenu {
-                Button(role: .destructive) {
-                    onDelete(item)
-                } label: {
-                    Label("common.delete", systemImage: "trash")
+            $0.background(Color(id: "sideBar.background").cornerRadius(10))
+                .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 10))
+                .contextMenu {
+                    Button(role: .destructive) {
+                        onDelete(item)
+                    } label: {
+                        Label("common.delete", systemImage: "trash")
+                    }
                 }
-            }
         }
     }
 }
