@@ -270,6 +270,33 @@ extension TableViewDelegate: UITableViewDelegate {
             identifier: item.id as NSCopying, previewProvider: nil,
             actionProvider: actionProvider)
     }
+
+    private func contextMenuPreview(
+        in tableView: UITableView, configuration: UIContextMenuConfiguration
+    ) -> UITargetedPreview? {
+        guard let id = configuration.identifier as? UUID,
+            let indexPath = indexPathForItem(item: id),
+            let cell = tableView.cellForRow(at: indexPath)
+        else { return nil }
+
+        let parameters = UIPreviewParameters()
+        parameters.visiblePath = UIBezierPath(roundedRect: cell.bounds, cornerRadius: 10)
+        return UITargetedPreview(view: cell, parameters: parameters)
+    }
+
+    func tableView(
+        _ tableView: UITableView,
+        previewForHighlightingContextMenuWithConfiguration configuration: UIContextMenuConfiguration
+    ) -> UITargetedPreview? {
+        contextMenuPreview(in: tableView, configuration: configuration)
+    }
+
+    func tableView(
+        _ tableView: UITableView,
+        previewForDismissingContextMenuWithConfiguration configuration: UIContextMenuConfiguration
+    ) -> UITargetedPreview? {
+        contextMenuPreview(in: tableView, configuration: configuration)
+    }
 }
 
 extension TableViewDelegate: UITableViewDragDelegate, UITableViewDropDelegate {
