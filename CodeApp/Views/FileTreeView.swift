@@ -122,6 +122,10 @@ class TableViewDelegate: NSObject, UITableViewDataSource {
         return cachedTable[indexPath.row]
     }
 
+    private func previewPath(for cell: UITableViewCell) -> UIBezierPath {
+        UIBezierPath(roundedRect: cell.bounds, cornerRadius: 10)
+    }
+
     private func indexRangeForCellAndItsChildren(cell: UUID) -> ClosedRange<Array<CellCache>.Index>?
     {
         guard let startIndex = (cachedTable.firstIndex { $0.id == cell }) else { return nil }
@@ -280,7 +284,7 @@ extension TableViewDelegate: UITableViewDelegate {
         else { return nil }
 
         let parameters = UIPreviewParameters()
-        parameters.visiblePath = UIBezierPath(roundedRect: cell.bounds, cornerRadius: 10)
+        parameters.visiblePath = previewPath(for: cell)
         return UITargetedPreview(view: cell, parameters: parameters)
     }
 
@@ -300,6 +304,15 @@ extension TableViewDelegate: UITableViewDelegate {
 }
 
 extension TableViewDelegate: UITableViewDragDelegate, UITableViewDropDelegate {
+
+    func tableView(
+        _ tableView: UITableView, dragPreviewParametersForRowAt indexPath: IndexPath
+    ) -> UIDragPreviewParameters? {
+        guard let cell = tableView.cellForRow(at: indexPath) else { return nil }
+        let parameters = UIDragPreviewParameters()
+        parameters.visiblePath = previewPath(for: cell)
+        return parameters
+    }
 
     private func removeAllHighlightedCells(_ tableView: UITableView) {
         let indexPaths: [IndexPath] = dropDestinationHighlightedCells.compactMap { originalId in
