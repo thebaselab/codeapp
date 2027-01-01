@@ -4,7 +4,7 @@
     <title>xterm</title>
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no"
     />
     <link rel="stylesheet" href="./xterm.css" />
     <script src="./xterm.js"></script>
@@ -57,6 +57,7 @@
 
       var activeLightTheme = defaultLightTheme;
       var activeDarkTheme = defaultDarkTheme;
+      var isInitialized = false;
 
       function base64ToString(string) {
         return decodeURIComponent(escape(window.atob(string)));
@@ -284,14 +285,14 @@
         // Reset modifiers only if not locked, and notify Swift
         if (wasControlActive && !controlLocked) {
           controlActive = false;
-          window.webkit.messageHandlers.toggleMessageHandler2.postMessage({
+          window.webkit.messageHandlers.terminalMessageHandler.postMessage({
             Event: "ControlReset",
             Generation: controlGeneration,
           });
         }
         if (wasAltActive && !altLocked) {
           altActive = false;
-          window.webkit.messageHandlers.toggleMessageHandler2.postMessage({
+          window.webkit.messageHandlers.terminalMessageHandler.postMessage({
             Event: "AltReset",
             Generation: altGeneration,
           });
@@ -356,20 +357,21 @@
 
       term.onData((data) => {
         data = applyModifierStates(data);
-        window.webkit.messageHandlers.toggleMessageHandler2.postMessage({
+        window.webkit.messageHandlers.terminalMessageHandler.postMessage({
           Event: "Data",
           Input: data,
         });
       });
 
       function readLine(prompt) {
+        console.log("readLine called with prompt: ", prompt, "cols: ", term.cols, "rows: ", term.rows);
         if (isReading) {
           localEcho.abortRead();
         }
         isReading = true;
         localEcho.read(prompt).then((input) => {
           readLine("");
-          window.webkit.messageHandlers.toggleMessageHandler2.postMessage({
+          window.webkit.messageHandlers.terminalMessageHandler.postMessage({
             Event: "Return",
             Input: input,
           });
@@ -377,23 +379,41 @@
       }
 
       function sendInterrupt() {
-        window.webkit.messageHandlers.toggleMessageHandler2.postMessage({
+        window.webkit.messageHandlers.terminalMessageHandler.postMessage({
           Event: "Data",
           Input: "\u0003",
         });
       }
 
-      window.onresize = function (event) {
+      function fitAndReportTerminalStatusToNative() {
         fitAddon.fit();
-        window.webkit.messageHandlers.toggleMessageHandler2.postMessage({
+
+        window.webkit.messageHandlers.terminalMessageHandler.postMessage({
           Event: "window.size.change",
           Cols: term.cols,
           Rows: term.rows,
         });
+
+        if (!isInitialized && term.cols > 2 && term.rows > 2) {
+          isInitialized = true;
+          window.webkit.messageHandlers.terminalMessageHandler.postMessage({
+            Event: "Init",
+          });
+        }
+      }
+
+      window.onresize = function (event) {
+        fitAndReportTerminalStatusToNative();
       };
 
-      window.webkit.messageHandlers.toggleMessageHandler2.postMessage({
-        Event: "Init",
+      window.onload = function (event) {
+        fitAndReportTerminalStatusToNative();
+      };
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          fitAndReportTerminalStatusToNative();
+        }
       });
     </script>
   </body>

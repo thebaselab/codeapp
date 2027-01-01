@@ -84,11 +84,6 @@ private struct MultiTerminalView: View {
     @EnvironmentObject var App: MainApp
     @AppStorage("consoleFontSize") var consoleFontSize: Int = 14
 
-    private func fitTerminalIfReady(_ terminal: TerminalInstance) {
-        guard terminal.isReady else { return }
-        terminal.executeScript("fitAddon.fit()")
-    }
-
     var body: some View {
         HStack(spacing: 0) {
             ZStack {
@@ -126,29 +121,6 @@ private struct MultiTerminalView: View {
                         sceneIdentifier != App.sceneIdentifier
                     else { return }
                     App.terminalManager.activeTerminal?.blur()
-                }
-            )
-            .onAppear(perform: {
-                guard let terminal = App.terminalManager.activeTerminal else { return }
-                // Allow WKWebView to get the correct frame size before calling fit
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    fitTerminalIfReady(terminal)
-                }
-            })
-            .onChange(of: App.terminalManager.activeTerminalId) { _ in
-                guard let terminal = App.terminalManager.activeTerminal else {
-                    return
-                }
-                fitTerminalIfReady(terminal)
-            }
-            .onReceive(
-                NotificationCenter.default.publisher(for: .terminalDidInitialize),
-                perform: { notification in
-                    guard
-                        let terminal = notification.object as? TerminalInstance,
-                        terminal.id == App.terminalManager.activeTerminalId
-                    else { return }
-                    fitTerminalIfReady(terminal)
                 }
             )
 

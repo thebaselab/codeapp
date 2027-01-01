@@ -208,10 +208,7 @@ class TerminalInstance: NSObject, WKScriptMessageHandler, WKNavigationDelegate, 
 
     func executeScript(_ script: String) {
         DispatchQueue.main.async {
-            self.webView.evaluateJavaScript(script) { (result, error) in
-                if result != nil { print(result as Any) }
-                if error != nil { print(error as Any) }
-            }
+            self.webView.evaluateJavaScript(script)
         }
     }
 
@@ -417,7 +414,6 @@ class TerminalInstance: NSObject, WKScriptMessageHandler, WKNavigationDelegate, 
             configureCustomOptions()
             isReady = true
             syncTerminalSizeToServiceProvider()
-            NotificationCenter.default.post(name: .terminalDidInitialize, object: self)
         case "window.size.change":
             let cols = result["Cols"] as! Int
             let rows = result["Rows"] as! Int
@@ -512,7 +508,7 @@ class TerminalInstance: NSObject, WKScriptMessageHandler, WKNavigationDelegate, 
             }
             let contentManager = webView.configuration.userContentController
             terminalMessageHandlerAdded = true
-            contentManager.add(self, name: "toggleMessageHandler2")
+            contentManager.add(self, name: "terminalMessageHandler")
         }
     }
 
@@ -680,5 +676,4 @@ extension TerminalInstance {
 extension Notification.Name {
     static let terminalControlReset = Notification.Name("terminalControlReset")
     static let terminalAltReset = Notification.Name("terminalAltReset")
-    static let terminalDidInitialize = Notification.Name("terminalDidInitialize")
 }
